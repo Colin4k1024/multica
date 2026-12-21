@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@multica/core/brand";
 
 import { cn } from "@multica/ui/lib/utils";
 import { useLocale } from "../../i18n";
@@ -8,7 +9,7 @@ import type { DownloadAssets, DownloadKey } from "../../utils/parse-release-asse
 import { DownloadLink } from "./download-link";
 import { OSIcon } from "./os-icons";
 
-export const ALL_RELEASES_URL = "https://github.com/multica-ai/multica/releases";
+export const ALL_RELEASES_URL = brand.deployment.independent ? brand.links.download : "https://github.com/multica-ai/multica/releases";
 
 type FormatLabel = "formatDmg" | "formatZip" | "formatExe" | "formatAppImage" | "formatDeb" | "formatRpm";
 

@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import { RESERVED_SLUGS } from "@multica/core/paths";
 
 type RuntimeEnv = Record<string, string | undefined>;
@@ -17,6 +18,7 @@ const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
  * a rebuild.
  */
 export function resolveGoogleAnalyticsId(env: RuntimeEnv): string | undefined {
+  if (brand.deployment.independent) return undefined;
   const value = env.GOOGLE_ANALYTICS_ID?.trim().toUpperCase();
   if (!value || !MEASUREMENT_ID_PATTERN.test(value)) return undefined;
   return value;

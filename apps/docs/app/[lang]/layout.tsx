@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import "../global.css";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { DocsFrameworkProvider } from "@/components/i18n-frame-provider";
@@ -48,10 +49,11 @@ const sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | Multica Docs",
-    default: "Multica Docs",
+    template: `%s | ${brand.name} Docs`,
+    default: `${brand.name} Docs`,
   },
-  description:
+  icons: { icon: brand.custom ? "/docs/brand/icon-32.png" : "/docs/icon.svg" },
+  description: brand.custom ? brand.description :
     "Documentation for Multica — the team workspace for coding agents.",
 };
 

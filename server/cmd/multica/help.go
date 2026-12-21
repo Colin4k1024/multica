@@ -6,6 +6,8 @@ import (
 	"text/template"
 
 	"github.com/spf13/cobra"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Command group IDs used across the CLI.
@@ -54,8 +56,8 @@ func minimumArgs(n int) cobra.PositionalArgs {
 
 // initHelp configures the root command to use gh-style help output.
 func initHelp(root *cobra.Command) {
-	root.SetHelpTemplate(rootHelpTemplate)
-	root.SetUsageTemplate(rootHelpTemplate)
+	root.SetHelpTemplate(deployment.Text(rootHelpTemplate))
+	root.SetUsageTemplate(deployment.Text(rootHelpTemplate))
 	root.CompletionOptions.HiddenDefaultCmd = true
 
 	root.AddGroup(
@@ -124,7 +126,7 @@ func init() {
 	})
 }
 
-var rootHelpTemplate = `Work seamlessly with Multica from the command line.
+var rootHelpTemplate = deployment.HTMLText(`Work seamlessly with Multica from the command line.
 
 USAGE
   multica <command> <subcommand> [flags]
@@ -145,7 +147,7 @@ ENVIRONMENT VARIABLES
   MULTICA_WORKSPACE_ID  Set the active workspace
 
 LEARN MORE
-  Use ` + "`multica <command> <subcommand> --help`" + ` for more information about a command.
+  Use `) + "`multica <command> <subcommand> --help`" + ` for more information about a command.
 `
 
 var subHelpTemplate = `{{if .Long}}{{.Long}}{{else}}{{.Short}}{{end}}

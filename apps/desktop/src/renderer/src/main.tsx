@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import ReactDOM from "react-dom/client";
 import { installUserTimingCap } from "@multica/core/diagnostics";
 import { registerEE } from "@multica/ee";
@@ -64,3 +65,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </AppCrashBoundary>,
 );
+
+// Workspace pages refine this initial application title after mounting.
+if (brand.custom) document.title = brand.name;

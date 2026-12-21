@@ -16,6 +16,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/auth"
 	"github.com/multica-ai/multica/server/internal/middleware"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const (
@@ -227,10 +229,10 @@ func (s *Service) dispatch(ctx context.Context, cc *callContext, req rpcRequest)
 				},
 			},
 			"serverInfo": map[string]any{
-				"name":    serverName,
+				"name":    deployment.Name(),
 				"version": serverVersion,
 			},
-			"instructions": serverInstructions,
+			"instructions": deployment.Text(serverInstructions),
 		}
 
 	case "ping":

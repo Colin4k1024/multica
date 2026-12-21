@@ -1,3 +1,4 @@
+import { brand } from "../brand/generated";
 /**
  * Server-side classification of AI crawler and AI agent traffic on the public
  * site and docs. Client analytics never see these requests: crawlers and
@@ -245,12 +246,13 @@ function analyticsEnvironment(value: string | undefined): AiVisitPostHogConfig["
  * `ANALYTICS_DISABLED`, means nothing is sent.
  */
 export function aiVisitPostHogConfig(env: Env): AiVisitPostHogConfig | null {
+  if (brand.deployment.independent && (!brand.deployment.features.analytics || !brand.deployment.services.analyticsUrl)) return null;
   const apiKey = env.POSTHOG_API_KEY?.trim();
   const disabled = env.ANALYTICS_DISABLED?.trim().toLowerCase();
   if (!apiKey || disabled === "1" || disabled === "true") return null;
   return {
     apiKey,
-    host: (env.POSTHOG_HOST?.trim() || "https://us.i.posthog.com").replace(/\/+$/, ""),
+    host: (brand.deployment.independent ? brand.deployment.services.analyticsUrl : env.POSTHOG_HOST?.trim() || "https://us.i.posthog.com").replace(/\/+$/, ""),
     environment: analyticsEnvironment(env.ANALYTICS_ENVIRONMENT) ?? analyticsEnvironment(env.APP_ENV) ?? "dev",
   };
 }

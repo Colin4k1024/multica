@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"net/http"
 	"net/url"
@@ -376,10 +377,16 @@ func resolveLoginTokenServerURL(cmd *cobra.Command) string {
 	if val := tryResolveHumanServerURL(cmd); val != "" {
 		return val
 	}
+	if deployment.Independent() {
+		return deployment.Service("apiUrl", "MULTICA_SERVER_URL")
+	}
 	return defaultCloudServerURL
 }
 
 func normalizeAPIBaseURL(raw string) string {
+	if deployment.Independent() && deployment.IsOfficial(raw) {
+		return ""
+	}
 	normalized, err := daemon.NormalizeServerBaseURL(raw)
 	if err == nil {
 		return normalized
@@ -448,9 +455,9 @@ func requireTaskLocalConfigRoot() error {
 		// is as stuck as one hitting the others, and "which command did you
 		// happen to run first" must not decide whether the error is actionable.
 		if hint := taskMarkerHint(); hint != "" {
-			return fmt.Errorf("daemon-managed task requires a task-local Multica config root in %s%s", cli.TaskConfigRootEnv, hint)
+			return fmt.Errorf(deployment.FormatText("daemon-managed task requires a task-local Multica config root in %s%s"), cli.TaskConfigRootEnv, hint)
 		}
-		return fmt.Errorf("daemon-managed task requires a task-local Multica config root in %s%s", cli.TaskConfigRootEnv, daemonPortOnlyContextHint())
+		return fmt.Errorf(deployment.FormatText("daemon-managed task requires a task-local Multica config root in %s%s"), cli.TaskConfigRootEnv, daemonPortOnlyContextHint())
 	}
 	return nil
 }

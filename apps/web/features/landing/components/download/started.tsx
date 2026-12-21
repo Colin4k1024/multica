@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@multica/core/brand";
 
 import type { ComponentType, ReactNode } from "react";
 import { ArrowUpRight, Check, Star } from "@multica/ui/icons";
@@ -14,7 +15,7 @@ import { DiscordMark, GitHubMark, XMark, discordUrl, githubUrl, twitterUrl } fro
 const AGENTS = ["Claude Code", "Codex", "OpenCode"] as const;
 
 /** Opens the installed desktop app, or does nothing when it is not installed yet. */
-const OPEN_APP_URL = "multica://open";
+const OPEN_APP_URL = `${brand.identity.urlScheme}://open`;
 
 type InstallStep = "dmg" | "zip" | "exe" | "appImage" | "deb" | "rpm";
 

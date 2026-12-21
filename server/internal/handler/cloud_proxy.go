@@ -13,6 +13,8 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/multica-ai/multica/server/internal/cloudclient"
 	"github.com/multica-ai/multica/server/internal/logger"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const maxCloudRequestBodySize = 1 << 20
@@ -27,7 +29,7 @@ type cloudProxyOptions struct {
 // client. Cloud Billing and workspace subscription handlers use it.
 func (h *Handler) proxyCloud(w http.ResponseWriter, r *http.Request, method, path string, opts cloudProxyOptions) {
 	if h.CloudClient == nil || !h.CloudClient.Enabled() {
-		writeFeatureDisabled(w, "cloud_runtime_not_configured", "Multica Cloud is not configured")
+		writeFeatureDisabled(w, "cloud_runtime_not_configured", deployment.Text("Multica Cloud is not configured"))
 		return
 	}
 
@@ -108,7 +110,7 @@ func writeCloudUserResponse(w http.ResponseWriter, r *http.Request, resp *cloudc
 	if resp.StatusCode == http.StatusUnauthorized {
 		slog.Error("multica cloud rejected this server's credentials; check MULTICA_CLOUD_SERVICE_TOKEN",
 			append(logger.RequestAttrs(r), "cloud_request_id", resp.Header.Get("X-Request-ID"))...)
-		writeError(w, http.StatusBadGateway, "Multica Cloud request failed")
+		writeError(w, http.StatusBadGateway, deployment.Text("Multica Cloud request failed"))
 		return
 	}
 	writeCloudResponse(w, resp)
@@ -137,13 +139,13 @@ func writeCloudResponse(w http.ResponseWriter, resp *cloudclient.Response) {
 func writeCloudError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, cloudclient.ErrDisabled):
-		writeFeatureDisabled(w, "cloud_runtime_not_configured", "Multica Cloud is not configured")
+		writeFeatureDisabled(w, "cloud_runtime_not_configured", deployment.Text("Multica Cloud is not configured"))
 	case errors.Is(err, cloudclient.ErrInvalidBaseURL):
-		writeErrorCode(w, http.StatusInternalServerError, "cloud_runtime_misconfigured", "Multica Cloud is misconfigured")
+		writeErrorCode(w, http.StatusInternalServerError, "cloud_runtime_misconfigured", deployment.Text("Multica Cloud is misconfigured"))
 	case errors.Is(err, context.DeadlineExceeded):
-		writeError(w, http.StatusGatewayTimeout, "Multica Cloud request timed out")
+		writeError(w, http.StatusGatewayTimeout, deployment.Text("Multica Cloud request timed out"))
 	default:
 		slog.Warn("cloud request failed", append(logger.RequestAttrs(r), "error", err)...)
-		writeError(w, http.StatusBadGateway, "Multica Cloud request failed")
+		writeError(w, http.StatusBadGateway, deployment.Text("Multica Cloud request failed"))
 	}
 }

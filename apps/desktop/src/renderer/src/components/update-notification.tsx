@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { useReducedMotion } from "@multica/core/appearance";
 import { useChatStore } from "@multica/core/chat";
@@ -103,7 +105,7 @@ export function useUpdatePromptSafe(): UpdatePromptContextValue {
 // entry in AppRail across all windows (and into the compact nav drawer below
 // md). Clicking the rail icon opens a local confirmation popover beside it.
 function changelogUrl(version: string): string {
-  return `https://multica.ai/changelog#release-${version.replace(/\./g, "-")}`;
+  return brand.links.changelog ? `${brand.links.changelog}#release-${version.replace(/\./g, "-")}` : "";
 }
 
 export function UpdatePromptProvider({ children }: { children: ReactNode }) {

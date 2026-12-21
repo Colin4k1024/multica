@@ -1,3 +1,4 @@
+import { brand } from "../shared/brand.generated";
 import { autoUpdater, type UpdateDownloadedEvent } from "electron-updater";
 import { app, BrowserWindow, type MessageBoxOptions, ipcMain } from "electron";
 import type {
@@ -224,6 +225,18 @@ export function setupAutoUpdater(
   getMainWindows: () => readonly BrowserWindow[],
   options: SetupAutoUpdaterOptions = {},
 ): AutoUpdaterController {
+  if (brand.deployment.independent && (!brand.deployment.features.updates || !brand.deployment.services.updateUrl)) {
+    const checkForUpdates = async (): Promise<ManualUpdateCheckResult> => ({ ok: false, error: "Updates are not configured for this deployment.", reason: "unavailable" });
+    const getDownloadState = (): UpdaterDownloadState => ({ status: "idle" });
+    const installUpdate = async () => {};
+    ipcMain.handle("updater:check", checkForUpdates);
+    ipcMain.handle("updater:get-download-state", getDownloadState);
+    ipcMain.handle("updater:get-preferences", async () => ({ automaticUpdates: false }));
+    ipcMain.handle("updater:set-automatic-updates", async () => ({ automaticUpdates: false }));
+    ipcMain.handle("updater:install", installUpdate);
+    ipcMain.handle("updater:download", installUpdate);
+    return { checkForUpdates, getDownloadState, installUpdate };
+  }
   // Every main window mounts the update banner, so each one hears progress.
   const broadcast = (channel: RendererChannel, payload: unknown) => {
     for (const win of getMainWindows()) sendToLiveRenderer(win, channel, payload);

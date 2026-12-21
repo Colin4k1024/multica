@@ -13,6 +13,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/cloudclient"
 	"github.com/multica-ai/multica/server/internal/featureflags"
 	"github.com/multica-ai/multica/server/internal/util"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Cloud billing endpoints proxy to multica-cloud's shared `:8080` listener
@@ -151,8 +153,9 @@ func (h *Handler) requireCloudSubscriptionWorkspace(w http.ResponseWriter, r *ht
 
 func (h *Handler) proxyCloudSubscription(w http.ResponseWriter, r *http.Request, method, path, userID string, body []byte, headers http.Header) *cloudclient.Response {
 	if h.CloudClient == nil || !h.CloudClient.Enabled() {
-		writeFeatureDisabled(w, "cloud_runtime_not_configured", "Multica Cloud is not configured")
+		writeFeatureDisabled(w, "cloud_runtime_not_configured", deployment.Text("Multica Cloud is not configured"))
 		return nil
+
 	}
 	resp, err := h.CloudClient.Do(r.Context(), cloudclient.Request{
 		Method:    method,
@@ -662,7 +665,7 @@ func (h *Handler) CreateCloudBillingPortalSession(w http.ResponseWriter, r *http
 //     own delivery dashboard view.
 func (h *Handler) HandleCloudBillingStripeWebhook(w http.ResponseWriter, r *http.Request) {
 	if h.CloudClient == nil || !h.CloudClient.Enabled() {
-		writeFeatureDisabled(w, "cloud_runtime_not_configured", "Multica Cloud is not configured")
+		writeFeatureDisabled(w, "cloud_runtime_not_configured", deployment.Text(deployment.Text("Multica Cloud is not configured")))
 		return
 	}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "../brand/generated";
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Agent, MemberWithUser, Squad, Workspace } from "../types";
@@ -86,7 +87,7 @@ export function buildActorNameResolver(directories: {
     // would be a lie the audit trail cannot undo. An id that no longer
     // resolves means the plugin was uninstalled — the row stays readable.
     if (type === "plugin") return pluginNames.get(id) ?? "Plugin";
-    if (type === "system") return "Multica";
+    if (type === "system") return brand.name;
     return "System";
   };
 }

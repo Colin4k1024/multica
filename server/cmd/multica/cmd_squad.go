@@ -10,6 +10,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 var squadCmd = &cobra.Command{
@@ -261,11 +263,11 @@ func runSquadUpdate(cmd *cobra.Command, args []string) error {
 var squadBriefsCmd = &cobra.Command{
 	Use:   "briefs <squad-id>",
 	Short: "Show the squad context each agent receives",
-	Long: `Show the squad section Multica appends to each agent's instructions when it
+	Long: deployment.Text(`Show the squad section Multica appends to each agent's instructions when it
 works on an issue assigned to this squad: the leader briefing for the leader,
 and the member brief for every other agent member. Use --agent to print one.
 
-Requires permission to manage the squad.`,
+Requires permission to manage the squad.`),
 	Args: exactArgs(1),
 	RunE: runSquadBriefs,
 }

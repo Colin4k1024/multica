@@ -1,3 +1,4 @@
+import { brand } from "../../shared/brand.generated";
 import { createHash } from "crypto";
 import { createReadStream, createWriteStream } from "fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "fs/promises";
@@ -62,7 +63,7 @@ export class ModelStore {
 
   constructor(private readonly options: ModelStoreOptions) {
     this.catalog = options.catalog ?? VOICE_MODELS;
-    this.mirrors = options.mirrors ?? MODEL_MIRRORS;
+    this.mirrors = options.mirrors ?? (brand.deployment.independent ? [brand.deployment.services.voiceModelUrl].filter(Boolean) : MODEL_MIRRORS);
   }
 
   /** Read which models are installed. */
@@ -113,6 +114,7 @@ export class ModelStore {
 
   /** Download and install a model; resolves once it is installed or has failed. */
   async download(id: string): Promise<void> {
+    if (brand.deployment.independent && (!brand.deployment.features.voiceDownloads || !this.mirrors.length)) throw new Error("Voice model downloads are not configured for this deployment");
     const model = this.catalog.find((entry) => entry.id === id);
     if (!model || this.installed.has(id) || this.downloads.has(id)) return;
     const download: Download = { controller: new AbortController(), bytes: new Map() };

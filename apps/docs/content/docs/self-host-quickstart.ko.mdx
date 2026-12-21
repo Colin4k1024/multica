@@ -497,3 +497,9 @@ Helm은 자체 업그레이드 경로가 있습니다. values 파일에서 `imag
 - [환경 변수](/environment-variables) — 전체 서버 설정을 확인합니다.
 - [Self-hosting guide](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) — Kubernetes, 업그레이드, 수동 배포를 알아봅니다.
 - [데스크톱 앱](/desktop-app) — Desktop을 자체 호스팅 서비스에 연결합니다.
+
+## 앱 브랜드 변경
+
+저장소 루트의 `brand.config.json`에서 `name`으로 앱 표시 이름과 설치 파일 이름을 설정합니다. 선택 항목인 `assets.logo`, `assets.wordmark`, `assets.appIcon`에는 저장소 내 SVG/PNG 경로를 지정할 수 있습니다. PNG 앱 아이콘은 최소 1024픽셀의 정사각형이어야 합니다. `pnpm brand:generate` 실행 후 Web 이미지 또는 클라이언트를 다시 빌드하세요. `identity.desktopAppId`, `identity.urlScheme`, `identity.mobileBundleId`, `identity.mobileSlug`로 식별자를 설정한 후 다시 생성하고 빌드하세요. 서명 및 스토어 등록은 별도로 진행해야 합니다. 적용 범위와 제한은 소스의 `scripts/brand/README.md`를 참고하세요.
+
+사용자 지정 브랜드는 독립 서비스 모드가 기본입니다. 자체 주소가 없으면 로그인과 선택적 원격 기능이 비활성화되며 공식 서비스로 전환되지 않습니다. brand.config.json의 deployment.services 및 deployment.features를 설정하고 비밀 값은 백엔드 환경에만 저장한 후 다시 생성하고 빌드하세요. scripts/brand/README.md 및 .env.independent.example을 참고하세요.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"net"
 	"net/http"
@@ -22,7 +23,7 @@ import (
 var setupCmd = &cobra.Command{
 	Use:   "setup",
 	Short: "Configure the CLI, authenticate, and start the daemon",
-	Long: `Configures the CLI to connect to Multica Cloud (multica.ai), then
+	Long: deployment.HTMLText(`Configures the CLI to connect to Multica Cloud (multica.ai), then
 authenticates via browser and starts the agent daemon.
 
 If a configuration already exists, you will be prompted before overwriting.
@@ -33,26 +34,26 @@ Over SSH, use --remote or follow the printed localhost tunnel hint. Use a
 private IP with --callback-host only if the browser can reach this CLI directly.
 
 Use --profile to create an isolated configuration for a separate environment:
-  multica setup self-host --profile staging --server-url https://api-staging.co`,
+  multica setup self-host --profile staging --server-url https://api-staging.co`),
 	RunE: runSetupCloud,
 }
 
 var setupCloudCmd = &cobra.Command{
 	Use:   "cloud",
-	Short: "Configure the CLI for Multica Cloud (multica.ai)",
-	Long: `Explicitly configures the CLI to connect to Multica Cloud (multica.ai).
+	Short: deployment.Text("Configure the CLI for Multica Cloud (multica.ai)"),
+	Long: deployment.HTMLText(`Explicitly configures the CLI to connect to Multica Cloud (multica.ai).
 
 Over SSH, use --remote or follow the printed localhost tunnel hint. Use a
 private IP with --callback-host only if the browser can reach this CLI directly.
 
-This is equivalent to running 'multica setup' without a subcommand.`,
+This is equivalent to running 'multica setup' without a subcommand.`),
 	RunE: runSetupCloud,
 }
 
 var setupSelfHostCmd = &cobra.Command{
 	Use:   "self-host",
-	Short: "Configure the CLI for a self-hosted Multica server",
-	Long: `Configures the CLI to connect to a self-hosted Multica server.
+	Short: deployment.Text("Configure the CLI for a self-hosted Multica server"),
+	Long: deployment.HTMLText(`Configures the CLI to connect to a self-hosted Multica server.
 
 By default, connects to http://localhost:8080 (backend) and http://localhost:3000 (frontend).
 Use --server-url and --app-url to specify a custom server (e.g. an on-premise deployment).
@@ -63,7 +64,7 @@ If the CLI and server run on different machines, use --remote or set
 Examples:
   multica setup self-host
   multica setup self-host --server-url https://api.internal.co --app-url https://app.internal.co
-  multica setup self-host --port 9090 --frontend-port 4000`,
+  multica setup self-host --port 9090 --frontend-port 4000`),
 	RunE: runSetupSelfHost,
 }
 
@@ -140,6 +141,9 @@ func formatURLChange(oldVal, newVal string) string {
 }
 
 func runSetupCloud(cmd *cobra.Command, args []string) error {
+	if deployment.Independent() {
+		return fmt.Errorf("official Cloud setup is disabled; use setup self-host with your own server and app URLs")
+	}
 	if err := requireHumanLocalCommand("setup"); err != nil {
 		return err
 	}
@@ -162,7 +166,7 @@ func runSetupCloud(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("save config: %w", err)
 	}
 
-	fmt.Fprintln(os.Stderr, "Configured for Multica Cloud (https://multica.ai).")
+	fmt.Fprintln(os.Stderr, deployment.Text("Configured for Multica Cloud (https://multica.ai)."))
 	fmt.Fprintf(os.Stderr, "  server_url: %s\n", cfg.ServerURL)
 	fmt.Fprintf(os.Stderr, "  app_url:    %s\n", cfg.AppURL)
 	printConfigLocation(profile)
@@ -176,7 +180,7 @@ func runSetupCloud(cmd *cobra.Command, args []string) error {
 	if err := runDaemonAfterSetup(cmd, args); err != nil {
 		return fmt.Errorf("start or restart daemon: %w", err)
 	}
-	fmt.Fprintln(os.Stderr, "\n✓ Setup complete! Your machine is now connected to Multica.")
+	fmt.Fprintln(os.Stderr, deployment.Text("\n✓ Setup complete! Your machine is now connected to Multica."))
 
 	return nil
 }
@@ -237,7 +241,7 @@ func runSetupSelfHost(cmd *cobra.Command, args []string) error {
 		case 0:
 			fmt.Fprintf(os.Stderr, "\n⚠ Server at %s is not reachable.\n", serverURL)
 		case http.StatusOK:
-			fmt.Fprintf(os.Stderr, "\n⚠ Server at %s did not return a healthy Multica backend response.\n", serverURL)
+			fmt.Fprintf(os.Stderr, deployment.FormatText("\n⚠ Server at %s did not return a healthy Multica backend response.\n"), serverURL)
 			fmt.Fprintln(os.Stderr, "  A login gateway may be intercepting the request to /health.")
 		default:
 			fmt.Fprintf(os.Stderr, "\n⚠ Server at %s returned HTTP %d (%s) from /health.\n", serverURL, probeResult.statusCode, http.StatusText(probeResult.statusCode))
@@ -261,7 +265,7 @@ func runSetupSelfHost(cmd *cobra.Command, args []string) error {
 	if err := runDaemonAfterSetup(cmd, args); err != nil {
 		return fmt.Errorf("start or restart daemon: %w", err)
 	}
-	fmt.Fprintln(os.Stderr, "\n✓ Setup complete! Your machine is now connected to Multica.")
+	fmt.Fprintln(os.Stderr, deployment.Text("\n✓ Setup complete! Your machine is now connected to Multica."))
 
 	return nil
 }

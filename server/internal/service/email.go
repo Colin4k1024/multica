@@ -5,10 +5,12 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"html"
 	"mime"
 	"mime/quotedprintable"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"net/textproto"
 	"os"
@@ -281,6 +283,10 @@ func NewEmailService() *EmailService {
 // Upgrades to STARTTLS when advertised by the server.
 // Set SMTP_TLS_INSECURE=true for self-signed or private CA certificates.
 func (s *EmailService) sendSMTP(to, subject, htmlBody string) error {
+	if err := s.validateDelivery(); err != nil {
+		return err
+	}
+
 	if strings.TrimSpace(s.fromEmail) == "" {
 		return fmt.Errorf("SMTP_FROM_EMAIL or RESEND_FROM_EMAIL is required when SMTP_HOST is set")
 	}
@@ -367,6 +373,12 @@ func (s *EmailService) sendSMTP(to, subject, htmlBody string) error {
 // log-based first sign-in; production deployments configure SMTP or Resend so
 // this fallback is never reached).
 func (s *EmailService) SendVerificationCode(to, code string) error {
+	if err := s.validateDelivery(); err != nil {
+		return err
+	}
+	if !deployment.Enabled("emailLogin") {
+		return fmt.Errorf("email sign-in is not configured for this deployment")
+	}
 	s.codeSenderMu.RLock()
 	sender := s.codeSender
 	s.codeSenderMu.RUnlock()
@@ -383,7 +395,7 @@ func (s *EmailService) SendVerificationCode(to, code string) error {
 		</div>`, code)
 
 	if s.smtpHost != "" {
-		return s.sendSMTP(to, "Your Multica verification code", body)
+		return s.sendSMTP(to, "Your "+deployment.Name()+" verification code", body)
 	}
 	if s.client == nil {
 		fmt.Printf("[DEV] Verification code for %s: %s\n", to, code)
@@ -392,7 +404,7 @@ func (s *EmailService) SendVerificationCode(to, code string) error {
 	params := &resend.SendEmailRequest{
 		From:    s.fromEmail,
 		To:      []string{to},
-		Subject: "Your Multica verification code",
+		Subject: "Your " + deployment.Name() + " verification code",
 		Html:    body,
 	}
 	_, err := s.client.Emails.Send(params)
@@ -402,8 +414,17 @@ func (s *EmailService) SendVerificationCode(to, code string) error {
 // SendInvitationEmail notifies the invitee that they have been invited to a workspace.
 // invitationID is included in the URL so the email deep-links to /invite/{id}.
 func (s *EmailService) SendInvitationEmail(to, inviterName, workspaceName, invitationID string) error {
-	appURL := strings.TrimSpace(os.Getenv("FRONTEND_ORIGIN"))
+	if err := s.validateDelivery(); err != nil {
+		return err
+	}
+	if deployment.Independent() && !deployment.Enabled("emailLogin") {
+		return fmt.Errorf("email delivery is not configured for this deployment")
+	}
+	appURL := deployment.Service("appUrl", "FRONTEND_ORIGIN")
 	if appURL == "" {
+		if deployment.Independent() {
+			return fmt.Errorf("FRONTEND_ORIGIN is required for invitation emails")
+		}
 		appURL = "https://multica.ai"
 	}
 	inviteURL := fmt.Sprintf("%s/invite/%s", appURL, invitationID)
@@ -433,16 +454,16 @@ func buildInvitationParams(from, to, inviterName, workspaceName, inviteURL strin
 	return &resend.SendEmailRequest{
 		From:    from,
 		To:      []string{to},
-		Subject: fmt.Sprintf("%s invited you to %s on Multica", subjectInviter, subjectWorkspace),
+		Subject: fmt.Sprintf(deployment.FormatText("%s invited you to %s on Multica"), subjectInviter, subjectWorkspace),
 		Html: fmt.Sprintf(
-			`<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+			deployment.FormatHTMLText(`<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
 				<h2>You're invited to join %s</h2>
 				<p><strong>%s</strong> invited you to collaborate in the <strong>%s</strong> workspace on Multica.</p>
 				<p style="margin: 24px 0;">
 					<a href="%s" style="display: inline-block; padding: 12px 24px; background: #000; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 500;">Accept invitation</a>
 				</p>
 				<p style="color: #666; font-size: 14px;">You'll need to sign in to accept or decline the invitation.</p>
-			</div>`, safeWorkspace, safeInviter, safeWorkspace, inviteURL),
+			</div>`), safeWorkspace, safeInviter, safeWorkspace, html.EscapeString(inviteURL)),
 	}
 }
 
@@ -467,4 +488,22 @@ func sanitizeSubjectField(s string) string {
 	}
 	runes := []rune(cleaned)
 	return string(runes[:maxSubjectFieldRunes-1]) + "…"
+}
+
+func (s *EmailService) validateDelivery() error {
+	if !deployment.Independent() {
+		return nil
+	}
+	if !deployment.Enabled("emailLogin") {
+		return fmt.Errorf("email delivery is not configured for this deployment")
+	}
+	sender, err := mail.ParseAddress(s.fromEmail)
+	if err != nil {
+		return fmt.Errorf("an own sender must be configured")
+	}
+	parts := strings.Split(sender.Address, "@")
+	if len(parts) != 2 || deployment.IsOfficial("https://"+parts[1]) || (s.smtpHost == "" && s.client == nil) {
+		return fmt.Errorf("an own mail provider and sender must be configured")
+	}
+	return nil
 }

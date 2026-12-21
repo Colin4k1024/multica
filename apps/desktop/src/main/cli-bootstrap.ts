@@ -1,3 +1,4 @@
+import { brand } from "../shared/brand.generated";
 import { app, net } from "electron";
 import { execFile } from "child_process";
 import { createHash } from "crypto";
@@ -14,7 +15,7 @@ import { selectPlatformReleaseAssetName } from "./cli-release-asset";
 // same-repo builds, but it can also repair or bootstrap a managed copy in
 // userData on first launch when the bundled binary is missing or unusable.
 
-const GITHUB_LATEST_BASE =
+const GITHUB_LATEST_BASE = brand.deployment.independent ? brand.deployment.services.cliDownloadUrl :
   "https://github.com/multica-ai/multica/releases/latest/download";
 
 function binaryName(): string {
@@ -32,6 +33,7 @@ function run(cmd: string, args: string[], cwd?: string): Promise<void> {
 }
 
 async function downloadToFile(url: string, dest: string): Promise<void> {
+  if (brand.deployment.independent && (!brand.deployment.features.cliRepair || !GITHUB_LATEST_BASE)) throw new Error("CLI repair service is not configured");
   const res = await net.fetch(url, { redirect: "follow" });
   if (!res.ok || !res.body) {
     throw new Error(`download failed: ${res.status} ${res.statusText}`);
@@ -45,6 +47,7 @@ async function downloadToFile(url: string, dest: string): Promise<void> {
 // Fetch goreleaser's published checksums.txt and parse it into a
 // filename → sha256 lookup. Format is `<hex>  <filename>` per line.
 async function fetchChecksums(): Promise<Map<string, string>> {
+  if (brand.deployment.independent && (!brand.deployment.features.cliRepair || !GITHUB_LATEST_BASE)) throw new Error("CLI repair service is not configured");
   const url = `${GITHUB_LATEST_BASE}/checksums.txt`;
   const res = await net.fetch(url, { redirect: "follow" });
   if (!res.ok) {

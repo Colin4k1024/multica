@@ -80,7 +80,7 @@ export async function targets(root) {
   const between = new RegExp(`(${escapeRe(MOBILE_BEGIN)})[^]*?(${escapeRe(MOBILE_END)})`);
   return [
     ["apps/web/public/favicon.svg", s.favicon],
-    ["apps/docs/app/icon.svg", s.favicon],
+    ["apps/docs/public/icon.svg", s.favicon],
     ["apps/web/public/icons/icon.svg", s.pwaIcon],
     ["docs/assets/logo-light.svg", s.wordmark(INK) + "\n"],
     ["docs/assets/logo-dark.svg", s.wordmark(PAPER) + "\n"],

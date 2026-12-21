@@ -1,3 +1,4 @@
+import { deploymentApiUrl } from "../lib/service-url";
 /**
  * Mobile-owned fetch wrapper. Mirrors the surface area of
  * packages/core/api/client.ts that mobile actually uses, but lives in
@@ -142,7 +143,7 @@ import { parseWithFallback } from "@/lib/parse-response";
 import { createRequestId } from "@/lib/request-id";
 import { buildCommentUpdateBody } from "./revision";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_URL = deploymentApiUrl(process.env.EXPO_PUBLIC_API_URL);
 
 if (!API_URL) {
   throw new Error(

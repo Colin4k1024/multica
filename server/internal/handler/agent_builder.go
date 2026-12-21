@@ -14,6 +14,8 @@ import (
 
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/dbid"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // agentBuilderSystemKeyPrefix marks the hidden execution carrier behind an
@@ -128,7 +130,7 @@ func (h *Handler) CreateAgentBuilderSession(w http.ResponseWriter, r *http.Reque
 		RuntimeMode:  runtime.RuntimeMode,
 		RuntimeID:    runtime.ID,
 		OwnerID:      ownerUUID,
-		Instructions: agentBuilderInstructions,
+		Instructions: deployment.Text(agentBuilderInstructions),
 		Model:        pgtype.Text{String: model, Valid: model != ""},
 		SystemKey: pgtype.Text{
 			String: agentBuilderSystemKeyPrefix + flowID,

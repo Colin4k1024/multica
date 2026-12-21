@@ -1,3 +1,4 @@
+import { brand } from "../shared/brand.generated";
 import { app, ipcMain, BrowserWindow, shell, dialog, net, type MessageBoxOptions } from "electron";
 import { execFile } from "child_process";
 import {
@@ -876,6 +877,8 @@ async function resolveCliBinary(): Promise<string | null> {
       }
     }
 
+    if (brand.deployment.independent && !brand.deployment.features.cliRepair) return null;
+
     const managed = managedCliPath();
     if (existsSync(managed)) {
       const version = await probeCliBinary(managed, "managed");
@@ -1028,7 +1031,7 @@ async function mintPat(jwt: string): Promise<string> {
       Authorization: `Bearer ${jwt}`,
     },
     // Omit expires_in_days → server treats as null → non-expiring PAT.
-    body: JSON.stringify({ name: "Multica Desktop" }),
+    body: JSON.stringify({ name: `${brand.name} Desktop` }),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");

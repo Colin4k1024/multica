@@ -1,6 +1,9 @@
 "use client";
 
+import { brand } from "@multica/core/brand";
+
 import { useEffect, useRef, useState } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -81,12 +84,12 @@ export function HelpLauncher() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const localStarStatus = useGithubStarLocalStore((s) => s.status);
   // Asked only once the menu opens, so closed sessions never call GitHub.
-  const { data: stars } = useQuery({ ...githubStarsOptions(), enabled: open });
+  const { data: stars } = useQuery({ ...githubStarsOptions(), enabled: open && (!brand.deployment.independent || (brand.deployment.features.github && Boolean(brand.deployment.services.githubApiUrl))) });
 
   // Probe once per menu open and keep this menu's own probe grant isolated
   // from StarPrompt so neither surface can overwrite the other's target machine.
   useEffect(() => {
-    if (!open || !userId) {
+    if (brand.deployment.independent || !open || !userId) {
       setProbeGrant(null);
       return;
     }
@@ -123,7 +126,7 @@ export function HelpLauncher() {
     !isVerifiedStarred && probeGrant !== null && hasDirectGithubStarBridge();
 
   const handleDirectStar = async () => {
-    if (starring || isVerifiedStarred || !probeGrant) return;
+    if (brand.deployment.independent || starring || isVerifiedStarred || !probeGrant) return;
     const activeUserId = useAuthStore.getState().user?.id ?? null;
     const activeGrant = probeGrant;
     setStarring(true);
@@ -149,6 +152,7 @@ export function HelpLauncher() {
       }
     }
   };
+
   return (
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -167,7 +171,7 @@ export function HelpLauncher() {
           sideOffset={8}
           className="min-w-40 max-w-56"
         >
-          {!desktop && (
+          {!desktop && DOWNLOAD_URL && (
             <>
               <DropdownMenuItem
                 render={
@@ -185,6 +189,7 @@ export function HelpLauncher() {
               <DropdownMenuSeparator />
             </>
           )}
+          {DOCS_URL && (
           <DropdownMenuItem
             render={
               <a
@@ -198,7 +203,8 @@ export function HelpLauncher() {
             {t(($) => $.help.docs)}
             <ArrowUpRight className="size-3 translate-y-px text-faint-foreground" />
           </DropdownMenuItem>
-          {whatsNew.available && (
+          )}
+          {!brand.deployment.independent && whatsNew.available && (
             <DropdownMenuItem onClick={whatsNew.show}>
               <Megaphone className="h-3.5 w-3.5" />
               {t(($) => $.whats_new.trigger)}
@@ -212,6 +218,7 @@ export function HelpLauncher() {
               )}
             </DropdownMenuItem>
           )}
+          {CHANGELOG_URL && (
           <DropdownMenuItem
             render={
               <a
@@ -225,16 +232,19 @@ export function HelpLauncher() {
             {t(($) => $.help.changelog)}
             <ArrowUpRight className="size-3 translate-y-px text-faint-foreground" />
           </DropdownMenuItem>
+          )}
+          {(!brand.deployment.independent || brand.links.community) && (
           <DropdownMenuItem
             render={
-              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" />
+              <a href={brand.deployment.independent ? brand.links.community : DISCORD_URL} target="_blank" rel="noopener noreferrer" />
             }
           >
             <DiscordIcon className="h-3.5 w-3.5" />
-            {t(($) => $.help.discord)}
+            {brand.deployment.independent ? t(($) => $.help.community) : t(($) => $.help.discord)}
             <ArrowUpRight className="size-3 translate-y-px text-faint-foreground" />
           </DropdownMenuItem>
-          {isVerifiedStarred ? (
+          )}
+          {!brand.deployment.independent && (isVerifiedStarred ? (
             <DropdownMenuItem
               render={
                 <a href={MULTICA_GITHUB_URL} target="_blank" rel="noopener noreferrer" />
@@ -283,13 +293,26 @@ export function HelpLauncher() {
                 <ArrowUpRight className="size-3 translate-y-px text-faint-foreground" />
               )}
             </DropdownMenuItem>
+          ))}
+          {brand.deployment.independent && brand.links.repository && (
+            <DropdownMenuItem render={<a href={brand.links.repository} target="_blank" rel="noopener noreferrer" />}>
+              <GitHubIcon className="h-3.5 w-3.5" />{t(($) => $.help.repository)}
+            </DropdownMenuItem>
           )}
+          {brand.custom ? (brand.links.support ? (
+            <DropdownMenuItem render={<a href={brand.links.support} target="_blank" rel="noopener noreferrer" />}>
+              <MessageCircle className="h-3.5 w-3.5" />{t(($) => $.help.feedback)}
+            </DropdownMenuItem>
+          ) : null) : (
+
+
           <DropdownMenuItem
             onClick={() => useModalStore.getState().open("feedback")}
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {t(($) => $.help.feedback)}
           </DropdownMenuItem>
+          )}
           {serverVersion && (
             <>
               <DropdownMenuSeparator />

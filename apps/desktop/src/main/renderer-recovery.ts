@@ -1,3 +1,4 @@
+import { brand } from "../shared/brand.generated";
 export type RendererRecoveryWindow = {
   isDestroyed: () => boolean;
   on: (event: "unresponsive" | "responsive", handler: () => void) => unknown;
@@ -143,127 +144,127 @@ const RELOAD_PROMPT_COPY: Record<
   en: {
     reload: "Reload",
     dismiss: "Dismiss",
-    title: "Multica needs to reload",
+    title: `${brand.name} needs to reload`,
     gone: "The desktop window stopped unexpectedly.",
     preload: "The desktop window could not finish starting.",
     unresponsive: "The desktop window has been stuck for a few seconds.",
-    guidanceRefresh: "Click Reload to refresh this window and keep using Multica.",
+    guidanceRefresh: `Click Reload to refresh this window and keep using ${brand.name}.`,
     guidanceReport:
       "If this keeps happening, please tell us what you were doing right before this message appeared and whether Reload recovered the window.",
     guidanceMacSample:
-      "For macOS reports, an Activity Monitor sample of the Multica Helper (Renderer) process helps us find what blocked the app.",
+      `For macOS reports, an Activity Monitor sample of the ${brand.name} Helper (Renderer) process helps us find what blocked the app.`,
     diagnosticsHeading: "Diagnostic details:",
   },
   "zh-Hans": {
     reload: "重新加载",
     dismiss: "关闭",
-    title: "Multica 需要重新加载",
+    title: `${brand.name} 需要重新加载`,
     gone: "桌面窗口意外停止。",
     preload: "桌面窗口未能完成启动。",
     unresponsive: "桌面窗口已无响应数秒。",
-    guidanceRefresh: "点击「重新加载」刷新此窗口以继续使用 Multica。",
+    guidanceRefresh: `点击「重新加载」刷新此窗口以继续使用 ${brand.name}。`,
     guidanceReport:
       "如果此问题反复出现，请告诉我们出现前你正在进行的操作，以及重新加载是否恢复了窗口。",
     guidanceMacSample:
-      "在 macOS 上反馈时，附上活动监视器中 Multica Helper (Renderer) 进程的采样有助于排查卡顿原因。",
+      `在 macOS 上反馈时，附上活动监视器中 ${brand.name} Helper (Renderer) 进程的采样有助于排查卡顿原因。`,
     diagnosticsHeading: "诊断详情：",
   },
   "zh-Hant": {
     reload: "重新載入",
     dismiss: "關閉",
-    title: "Multica 需要重新載入",
+    title: `${brand.name} 需要重新載入`,
     gone: "桌面視窗意外停止。",
     preload: "桌面視窗未能完成啟動。",
     unresponsive: "桌面視窗已無回應數秒。",
-    guidanceRefresh: "點擊「重新載入」重新整理此視窗以繼續使用 Multica。",
+    guidanceRefresh: `點擊「重新載入」重新整理此視窗以繼續使用 ${brand.name}。`,
     guidanceReport:
       "若問題重複發生，請告訴我們發生前你正在執行的操作，以及重新載入是否恢復了視窗。",
     guidanceMacSample:
-      "在 macOS 回報時，附上活動監視器中 Multica Helper (Renderer) 程序的取樣有助於排查原因。",
+      `在 macOS 回報時，附上活動監視器中 ${brand.name} Helper (Renderer) 程序的取樣有助於排查原因。`,
     diagnosticsHeading: "診斷詳情：",
   },
   ja: {
     reload: "再読み込み",
     dismiss: "閉じる",
-    title: "Multica の再読み込みが必要です",
+    title: `${brand.name} の再読み込みが必要です`,
     gone: "デスクトップウィンドウが予期せず停止しました。",
     preload: "デスクトップウィンドウの起動を完了できませんでした。",
     unresponsive: "デスクトップウィンドウが数秒間応答していません。",
-    guidanceRefresh: "「再読み込み」をクリックしてウィンドウを更新し、Multica を続けてご利用ください。",
+    guidanceRefresh: `「再読み込み」をクリックしてウィンドウを更新し、${brand.name} を続けてご利用ください。`,
     guidanceReport:
       "この問題が繰り返し発生する場合は、直前に行っていた操作と再読み込みで回復したかをお知らせください。",
     guidanceMacSample:
-      "macOS の場合、アクティビティモニタの Multica Helper (Renderer) プロセスのサンプルがあると原因調査に役立ちます。",
+      `macOS の場合、アクティビティモニタの ${brand.name} Helper (Renderer) プロセスのサンプルがあると原因調査に役立ちます。`,
     diagnosticsHeading: "診断の詳細:",
   },
   ko: {
     reload: "다시 불러오기",
     dismiss: "닫기",
-    title: "Multica를 다시 불러와야 합니다",
+    title: `${brand.name}를 다시 불러와야 합니다`,
     gone: "데스크톱 창이 예기치 않게 중지되었습니다.",
     preload: "데스크톱 창 시작을 완료하지 못했습니다.",
     unresponsive: "데스크톱 창이 몇 초 동안 응답하지 않습니다.",
-    guidanceRefresh: "다시 불러오기를 클릭해 이 창을 새로고침하고 Multica를 계속 사용하세요.",
+    guidanceRefresh: `다시 불러오기를 클릭해 이 창을 새로고침하고 ${brand.name}를 계속 사용하세요.`,
     guidanceReport:
       "문제가 계속 발생하면 직전에 하던 작업과 다시 불러오기로 복구되었는지 알려 주세요.",
     guidanceMacSample:
-      "macOS에서는 활성 상태 보기의 Multica Helper (Renderer) 프로세스 샘플을 함께 보내 주시면 원인 파악에 도움이 됩니다.",
+      `macOS에서는 활성 상태 보기의 ${brand.name} Helper (Renderer) 프로세스 샘플을 함께 보내 주시면 원인 파악에 도움이 됩니다.`,
     diagnosticsHeading: "진단 세부 정보:",
   },
   fr: {
     reload: "Recharger",
     dismiss: "Fermer",
-    title: "Multica doit se recharger",
+    title: `${brand.name} doit se recharger`,
     gone: "La fenêtre s'est arrêtée de manière inattendue.",
     preload: "La fenêtre n'a pas pu terminer son démarrage.",
     unresponsive: "La fenêtre ne répond plus depuis quelques secondes.",
-    guidanceRefresh: "Cliquez sur Recharger pour actualiser cette fenêtre et continuer à utiliser Multica.",
+    guidanceRefresh: `Cliquez sur Recharger pour actualiser cette fenêtre et continuer à utiliser ${brand.name}.`,
     guidanceReport:
       "Si le problème persiste, indiquez-nous ce que vous faisiez juste avant et si le rechargement a résolu le problème.",
     guidanceMacSample:
-      "Sur macOS, un échantillon du processus Multica Helper (Renderer) depuis le Moniteur d'activité nous aide à identifier le blocage.",
+      `Sur macOS, un échantillon du processus ${brand.name} Helper (Renderer) depuis le Moniteur d'activité nous aide à identifier le blocage.`,
     diagnosticsHeading: "Détails de diagnostic :",
   },
   es: {
     reload: "Recargar",
     dismiss: "Cerrar",
-    title: "Multica necesita recargarse",
+    title: `${brand.name} necesita recargarse`,
     gone: "La ventana se detuvo inesperadamente.",
     preload: "La ventana no pudo terminar de iniciarse.",
     unresponsive: "La ventana lleva unos segundos sin responder.",
-    guidanceRefresh: "Haz clic en Recargar para actualizar esta ventana y seguir usando Multica.",
+    guidanceRefresh: `Haz clic en Recargar para actualizar esta ventana y seguir usando ${brand.name}.`,
     guidanceReport:
       "Si esto sigue ocurriendo, indícanos qué estabas haciendo justo antes y si recargar recuperó la ventana.",
     guidanceMacSample:
-      "En macOS, una muestra del proceso Multica Helper (Renderer) desde el Monitor de Actividad nos ayuda a encontrar la causa.",
+      `En macOS, una muestra del proceso ${brand.name} Helper (Renderer) desde el Monitor de Actividad nos ayuda a encontrar la causa.`,
     diagnosticsHeading: "Detalles de diagnóstico:",
   },
   ru: {
     reload: "Перезагрузить",
     dismiss: "Закрыть",
-    title: "Multica требуется перезагрузка",
+    title: `${brand.name} требуется перезагрузка`,
     gone: "Окно приложения неожиданно остановилось.",
     preload: "Не удалось завершить запуск окна приложения.",
     unresponsive: "Окно приложения не отвечает уже несколько секунд.",
-    guidanceRefresh: "Нажмите «Перезагрузить», чтобы обновить окно и продолжить работу в Multica.",
+    guidanceRefresh: `Нажмите «Перезагрузить», чтобы обновить окно и продолжить работу в ${brand.name}.`,
     guidanceReport:
       "Если проблема повторяется, сообщите, что вы делали перед её появлением и помогла ли перезагрузка.",
     guidanceMacSample:
-      "В macOS снимок процесса Multica Helper (Renderer) из «Мониторинга системы» поможет нам найти причину зависания.",
+      `В macOS снимок процесса ${brand.name} Helper (Renderer) из «Мониторинга системы» поможет нам найти причину зависания.`,
     diagnosticsHeading: "Диагностические сведения:",
   },
   "pt-BR": {
     reload: "Recarregar",
     dismiss: "Fechar",
-    title: "O Multica precisa recarregar",
+    title: `O ${brand.name} precisa recarregar`,
     gone: "A janela do aplicativo parou inesperadamente.",
     preload: "Não foi possível concluir a inicialização da janela do aplicativo.",
     unresponsive: "A janela do aplicativo está sem responder há alguns segundos.",
-    guidanceRefresh: "Clique em Recarregar para atualizar esta janela e continuar usando o Multica.",
+    guidanceRefresh: `Clique em Recarregar para atualizar esta janela e continuar usando o ${brand.name}.`,
     guidanceReport:
       "Se isso continuar acontecendo, informe o que você estava fazendo logo antes desta mensagem e se recarregar resolveu o problema.",
     guidanceMacSample:
-      "No macOS, uma amostra do processo Multica Helper (Renderer) no Monitor de Atividade ajuda a identificar o que travou o aplicativo.",
+      `No macOS, uma amostra do processo ${brand.name} Helper (Renderer) no Monitor de Atividade ajuda a identificar o que travou o aplicativo.`,
     diagnosticsHeading: "Detalhes de diagnóstico:",
   },
 };

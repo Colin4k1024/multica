@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"net/http"
 	"net/url"
@@ -119,6 +120,9 @@ type Store struct {
 
 // New returns a Store for the registry at cfg.IndexURL.
 func New(cfg Config) (*Store, error) {
+	if deployment.Independent() && (!deployment.Enabled("themes") || cfg.IndexURL == "") {
+		return nil, fmt.Errorf("theme registry is not configured for this deployment")
+	}
 	raw := cfg.IndexURL
 	if raw == "" {
 		raw = DefaultIndexURL
@@ -131,6 +135,7 @@ func New(cfg Config) (*Store, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 20 * time.Second}
 	}
+	client.Transport = deployment.WrapTransport(client.Transport, raw)
 	ttl := cfg.IndexTTL
 	if ttl <= 0 {
 		ttl = defaultIndexTTL

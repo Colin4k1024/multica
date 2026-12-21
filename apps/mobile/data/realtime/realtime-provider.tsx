@@ -1,3 +1,4 @@
+import { deploymentApiUrl } from "../../lib/service-url";
 /**
  * Realtime provider — Layer 2 of the realtime stack.
  *
@@ -42,7 +43,7 @@ import { getToken } from "@/data/secure-storage";
 import { api } from "@/data/api";
 import { WSClient } from "./ws-client";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_URL = deploymentApiUrl(process.env.EXPO_PUBLIC_API_URL);
 
 if (!API_URL) {
   // ApiClient already throws on this; keeping a defensive check here

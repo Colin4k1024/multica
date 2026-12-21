@@ -17,6 +17,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const (
@@ -26,17 +28,18 @@ const (
 
 var mcpCmd = &cobra.Command{
 	Use:   "mcp",
-	Short: "Run a local stdio MCP bridge to Multica",
-	Long: "Expose Multica as a local stdio Model Context Protocol (MCP) server for coding agents " +
+	Short: deployment.Text("Run a local stdio MCP bridge to Multica"),
+	Long: deployment.Text("Expose Multica as a local stdio Model Context Protocol (MCP) server for coding agents ") +
 		"(Codex, Claude Code, Cursor, etc.). Reads newline-delimited JSON-RPC 2.0 messages from stdin " +
-		"and forwards them to your Multica server's /mcp endpoint using your configured credentials.",
+		deployment.Text("and forwards them to your Multica server's /mcp endpoint using your configured credentials."),
 	Args: cobra.NoArgs,
 	RunE: runMCPBridge,
 }
 
 func init() {
 	mcpCmd.Flags().String("workspace", "", "Workspace slug or UUID (defaults to your configured workspace). A slug locks the connection to that workspace; a UUID only sets a default that a tool call can override within the token's scope")
-	mcpCmd.Flags().String("token", "", "Multica personal access token (mul_...); defaults to MULTICA_TOKEN or your logged-in profile")
+	mcpCmd.Flags().String("token", "", deployment.Text("Multica personal access token (mul_...); defaults to MULTICA_TOKEN or your logged-in profile"))
+
 }
 
 type mcpBridgeConfig struct {
@@ -50,7 +53,7 @@ type mcpBridgeConfig struct {
 func runMCPBridge(cmd *cobra.Command, _ []string) error {
 	serverURL := strings.TrimSpace(resolveServerURL(cmd))
 	if serverURL == "" {
-		return fmt.Errorf("no Multica server URL configured; run 'multica login' or set MULTICA_SERVER_URL")
+		return fmt.Errorf("%s", deployment.Text("no Multica server URL configured; run 'multica login' or set MULTICA_SERVER_URL"))
 	}
 
 	token, _ := cmd.Flags().GetString("token")
@@ -188,7 +191,7 @@ func forwardMCPMessage(ctx context.Context, cfg mcpBridgeConfig, payload []byte,
 	resp, err := cfg.HTTPClient.Do(req)
 	if err != nil {
 		if hasID {
-			writeBridgeError(writer, reqID, -32000, fmt.Sprintf("failed to reach Multica MCP endpoint: %v", err))
+			writeBridgeError(writer, reqID, -32000, fmt.Sprintf(deployment.FormatText("failed to reach Multica MCP endpoint: %v"), err))
 		}
 		return err
 	}
@@ -253,9 +256,9 @@ func formatBridgeHTTPError(status int, body []byte) string {
 		Error string `json:"error"`
 	}
 	if json.Unmarshal(body, &apiErr) == nil && strings.TrimSpace(apiErr.Error) != "" {
-		return fmt.Sprintf("Multica MCP error (HTTP %d): %s", status, strings.TrimSpace(apiErr.Error))
+		return fmt.Sprintf(deployment.FormatText("Multica MCP error (HTTP %d): %s"), status, strings.TrimSpace(apiErr.Error))
 	}
-	return fmt.Sprintf("Multica MCP error (HTTP %d)", status)
+	return fmt.Sprintf(deployment.FormatText("Multica MCP error (HTTP %d)"), status)
 }
 
 func writeBridgeError(writer *bufio.Writer, id json.RawMessage, code int, msg string) {

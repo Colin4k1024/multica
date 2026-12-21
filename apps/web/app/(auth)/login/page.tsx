@@ -1,5 +1,7 @@
 "use client";
 
+import { brand } from "@multica/core/brand";
+
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -287,16 +289,16 @@ function LoginPageContent() {
           : undefined
       }
       onTokenObtained={setLoggedInCookie}
-      extra={
+      extra={(!brand.deployment.independent || brand.links.download) ?
         <span className="text-caption text-muted-foreground">
           {t(($) => $.web.prefer_desktop)}{" "}
           <Link
-            href="/download"
+            href={brand.deployment.independent ? brand.links.download : "/download"}
             className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground/70"
           >
             {t(($) => $.web.download)}
           </Link>
-        </span>
+        </span> : undefined
       }
     />
   );

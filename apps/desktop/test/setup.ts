@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import "@multica/vitest-setup/web-storage";
 
@@ -32,3 +33,21 @@ if (typeof window !== "undefined") {
     } as unknown as typeof ResizeObserver;
   }
 }
+
+vi.mock("@multica/core/brand", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
+});
+
+vi.mock("../../../packages/ui/lib/brand.generated", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
+});
+
+vi.mock("../src/shared/brand.generated", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
+});

@@ -4,7 +4,7 @@
   // Without it in the global hash, bumping that version would replay cached
   // typecheck/test results produced by the old runtime and hide an
   // incompatibility behind a green check.
-  "globalDependencies": [".github/workflows/ci.yml"],
+  "globalDependencies": [".github/workflows/ci.yml", "brand.config.json", "branding/**", "scripts/brand/**"],
   "globalEnv": [
     "DATABASE_URL",
     "PORT",
@@ -22,6 +22,9 @@
     "DESKTOP_APP_SUFFIX"
   ],
   "tasks": {
+    "//#brand:generate": {
+      "cache": false
+    },
     // `fumadocs-mdx` regenerates `.source/` by removing the directory and
     // writing it again, so two of them in the same package at once is a race:
     // one process rm -rf's the tree the other has already mkdir'd, and the
@@ -45,7 +48,7 @@
       "outputs": ["next-env.d.ts", ".next/types/**"]
     },
     "build": {
-      "dependsOn": ["^build", "mdx", "typegen"],
+      "dependsOn": ["//#brand:generate", "^build", "mdx", "typegen"],
       // No explicit `inputs`: turbo's default (every git-tracked file in the
       // package) is the only safe hash source now that the cache is actually
       // restored in CI. The previous narrow glob list matched neither
@@ -56,6 +59,7 @@
       "outputs": [".next/**", "!.next/cache/**", "dist/**", "out/**"]
     },
     "dev": {
+      "dependsOn": ["//#brand:generate"],
       "cache": false,
       "persistent": true,
       // scripts/dev-env.sh opens a Desktop DevTools port (read by
@@ -71,6 +75,7 @@
       ]
     },
     "dev:staging": {
+      "dependsOn": ["//#brand:generate"],
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["VITE_DEV_TOOLBAR"]

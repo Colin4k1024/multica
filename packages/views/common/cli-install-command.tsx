@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@multica/core/brand";
 import type { ReactNode } from "react";
 import {
   Tabs,
@@ -19,9 +20,13 @@ import {
  */
 export const CLI_INSTALL_COMMANDS = {
   macosLinux:
-    "curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash",
+    brand.deployment.independent
+      ? (brand.deployment.services.cliInstallerUrl ? `curl -fsSL '${brand.deployment.services.cliInstallerUrl.replaceAll("'", "%27")}' | bash` : `# ${brand.name}: CLI installer is not configured`)
+      : "curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash",
   windows:
-    "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex",
+    brand.deployment.independent
+      ? (brand.deployment.services.cliWindowsInstallerUrl ? `irm '${brand.deployment.services.cliWindowsInstallerUrl.replaceAll("'", "''")}' | iex` : `# ${brand.name}: CLI installer is not configured`)
+      : "irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex",
 } as const;
 
 export type CliInstallPlatform = keyof typeof CLI_INSTALL_COMMANDS;

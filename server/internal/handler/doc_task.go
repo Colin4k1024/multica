@@ -13,6 +13,8 @@ import (
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 	"github.com/multica-ai/multica/server/pkg/taskfailure"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Agents in doc discussions (MUL-9933). The routing follows issue comments:
@@ -188,7 +190,7 @@ func (h *Handler) applyDocCommentClaim(r *http.Request, task *db.AgentTaskQueue,
 	ctx := r.Context()
 	if !requestHasClientCapability(r, protocol.DaemonCapabilityDocCommentV1) {
 		return h.failClaimedTaskBeforeLaunch(ctx, task,
-			"This agent's runtime is too old to answer doc comments. Update the Multica CLI on that machine, then ask again.",
+			deployment.Text("This agent's runtime is too old to answer doc comments. Update the Multica CLI on that machine, then ask again."),
 			taskfailure.ReasonAgentRuntimeVersionUnsupported,
 			"error_doc_comment_unsupported", http.StatusConflict, "daemon does not support doc discussion tasks")
 	}

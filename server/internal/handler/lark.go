@@ -11,6 +11,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // LarkInstallationResponse is the wire shape for an installation row.
@@ -238,7 +240,7 @@ func (h *Handler) RedeemLarkBindingToken(w http.ResponseWriter, r *http.Request)
 		case errors.Is(err, lark.ErrBindingTokenInvalid):
 			writeError(w, http.StatusGone, "binding token invalid or expired")
 		case errors.Is(err, lark.ErrBindingAlreadyAssigned):
-			writeError(w, http.StatusConflict, "this Lark account is already bound to a different Multica user")
+			writeError(w, http.StatusConflict, deployment.Text("this Lark account is already bound to a different Multica user"))
 		case errors.Is(err, lark.ErrBindingNotWorkspaceMember):
 			writeError(w, http.StatusForbidden, "binding refused (are you a workspace member?)")
 		default:

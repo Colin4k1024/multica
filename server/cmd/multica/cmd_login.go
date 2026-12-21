@@ -10,6 +10,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // tryResolveAppURL returns the app URL if configured, or "" if not available.
@@ -31,7 +33,7 @@ func tryResolveAppURL(cmd *cobra.Command) string {
 var loginCmd = &cobra.Command{
 	Use:   "login",
 	Short: "Authenticate and set up workspaces",
-	Long:  "Log in to Multica, then automatically discover and watch all your workspaces.",
+	Long:  deployment.Text("Log in to Multica, then automatically discover and watch all your workspaces."),
 	// Up to one positional is accepted so `--token mul_...`
 	// (space form) can recover the token in runAuthLogin even though pflag
 	// won't bind it.

@@ -1,3 +1,4 @@
+import { brand } from "../shared/brand.generated";
 import { app } from "electron";
 import { readFile } from "fs/promises";
 import { join } from "path";
@@ -29,7 +30,11 @@ export async function loadRuntimeConfig(options: {
     return { ok: true, config: parseRuntimeConfig(raw) };
   } catch (err) {
     if (isMissingFileError(err)) {
-      return { ok: true, config: { ...DEFAULT_RUNTIME_CONFIG } };
+      try {
+        return { ok: true, config: parseRuntimeConfig(JSON.stringify(DEFAULT_RUNTIME_CONFIG)) };
+      } catch {
+        return { ok: false, error: { message: "Deployment services are not configured. Set deployment.services.apiUrl and appUrl in brand.config.json, or configure your own endpoints in desktop.json. Official service fallback is disabled." } };
+      }
     }
     return {
       ok: false,
@@ -41,7 +46,7 @@ export async function loadRuntimeConfig(options: {
 }
 
 export function desktopConfigPath(): string {
-  return join(app.getPath("home"), ".multica", "desktop.json");
+  return join(app.getPath("home"), brand.deployment.independent ? `.${brand.name}` : ".multica", "desktop.json");
 }
 
 function isMissingFileError(err: unknown): boolean {

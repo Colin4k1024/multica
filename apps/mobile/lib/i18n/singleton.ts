@@ -1,3 +1,4 @@
+import { brand } from "../brand.generated";
 import { createInstance, type i18n as I18nInstance } from "i18next";
 
 import { resources } from "./resources";
@@ -11,7 +12,7 @@ void i18n.init({
   defaultNS: "common",
   fallbackLng: DEFAULT_LOCALE,
   resources,
-  interpolation: { escapeValue: false },
+  interpolation: { escapeValue: false, defaultVariables: { brandName: brand.name } },
   initAsync: false,
   react: { useSuspense: false },
 });

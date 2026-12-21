@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { configure } from "../../../scripts/brand/configure.mjs";
 // Wrapper around `electron-builder` that keeps the Desktop version in
 // lockstep with the CLI. Both are derived from `git describe --tags
 // --match 'v[0-9]*' --always --dirty` — the same source GoReleaser reads
@@ -356,7 +357,8 @@ export function builderArgsForTarget(
   return builderArgs;
 }
 
-function main() {
+async function main() {
+  const brand = await configure();
   const passthrough = stripLeadingSeparator(process.argv.slice(2));
   const parsed = parsePackageArgs(passthrough);
   const buildMatrix = resolveBuildMatrix(parsed);
@@ -479,6 +481,8 @@ function main() {
       useScopedOutputDir,
     });
 
+    if (brand.custom) builderArgs.push("--config", "../../.branding/desktop.json");
+
     // Step 4: invoke electron-builder for the current target only.
     // `shell: true` for the same Windows `.cmd` shim reason as the
     // electron-vite invocation above.
@@ -507,5 +511,8 @@ if (
   process.argv[1] &&
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
-  main();
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

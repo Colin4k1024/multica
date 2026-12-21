@@ -1,3 +1,4 @@
+import { brand } from "./brand.generated";
 import { parseIssueWindowPath } from "./issue-window";
 import { parseWorkspaceSlug } from "./workspace-window";
 
@@ -19,7 +20,7 @@ export function parseIssueDeepLink(
 ): IssueDeepLink | null {
   try {
     const link = new URL(value);
-    if (link.protocol !== "multica:" || link.host !== "open") return null;
+    if (link.protocol !== `${brand.identity.urlScheme}:` || link.host !== "open") return null;
     const kind = link.pathname === "/issue" ? "issue" : link.pathname === "/chat" ? "chat" : null;
     if (!kind) return null;
     const url = new URL(link.searchParams.get("url") ?? "");

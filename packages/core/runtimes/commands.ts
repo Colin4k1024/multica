@@ -1,5 +1,6 @@
-export const CLOUD_SERVER_URL = "https://api.multica.ai";
-export const CLOUD_APP_URL = "https://multica.ai";
+import { brand } from "../brand/generated";
+export const CLOUD_SERVER_URL = brand.deployment.independent ? brand.deployment.services.apiUrl : "https://api.multica.ai";
+export const CLOUD_APP_URL = brand.deployment.independent ? brand.deployment.services.appUrl : "https://multica.ai";
 
 export function normalizeCommandURL(url: string | undefined): string {
   return url?.trim().replace(/\/+$/, "") ?? "";
@@ -22,7 +23,7 @@ export type DaemonCommands =
 export function daemonCommands(config: DaemonSetupConfig): DaemonCommands {
   if (config.status !== "ready") return { status: config.status };
 
-  if (config.target === "self_host") {
+  if (config.target === "self_host" || brand.deployment.independent) {
     const normalizedServerUrl = normalizeCommandURL(config.serverUrl);
     const normalizedAppUrl = normalizeCommandURL(config.appUrl);
     if (!normalizedServerUrl || !normalizedAppUrl) return { status: "incomplete" };

@@ -43,7 +43,9 @@
     "star_on_github": "Dar una estrella en GitHub",
     "starred_on_github": "Con estrella en GitHub",
     "feedback": "Comentarios",
-    "server_version": "Versión del servidor {{version}}"
+    "server_version": "Versión del servidor {{version}}",
+    "community": "Comunidad",
+    "repository": "Repositorio"
   },
   "workspace_loader": {
     "loading_workspace": "Cargando espacio de trabajo…",
@@ -91,19 +93,19 @@
   "star_prompt": {
     "title_one": "{{agent}} ha completado {{count}} tarea",
     "title_other": "{{agent}} ha completado {{count}} tareas",
-    "body": "Si Multica te resulta útil, una estrella en GitHub ayuda a que otros equipos lo descubran.",
+    "body": "Si {{brandName}} te resulta útil, una estrella en GitHub ayuda a que otros equipos lo descubran.",
     "star": "Star",
-    "star_label": "Dar una Star a Multica en GitHub",
+    "star_label": "Dar una Star a {{brandName}} en GitHub",
     "later": "Ahora no",
     "close": "Cerrar",
     "title_agents_one": "Tus agentes han completado {{count}} tarea",
     "title_agents_other": "Tus agentes han completado {{count}} tareas",
-    "body_direct": "Si Multica te resulta útil, un clic le da una estrella en GitHub y ayuda a que otros equipos lo descubran.",
+    "body_direct": "Si {{brandName}} te resulta útil, un clic le da una estrella en GitHub y ayuda a que otros equipos lo descubran.",
     "body_fallback": "No se pudo completar la estrella con gh local. Puedes abrir GitHub directamente.",
     "starring": "Dando estrella...",
     "open_github": "Abrir GitHub",
     "dont_ask_again": "No volver a preguntar",
-    "starred_title": "Gracias por darle una estrella a Multica",
+    "starred_title": "Gracias por darle una estrella a {{brandName}}",
     "starred_body": "Estrella añadida en GitHub mediante gh CLI local.",
     "dismiss_failed": "No se pudo guardar tu preferencia. Inténtalo de nuevo."
   },

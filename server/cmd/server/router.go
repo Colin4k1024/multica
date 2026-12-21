@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -499,7 +500,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		PublicURL:                      strings.TrimRight(strings.TrimSpace(os.Getenv("MULTICA_PUBLIC_URL")), "/"),
 		AppURL:                         appURLFromEnv(),
 		TrustedProxies:                 parseTrustedProxies(os.Getenv("MULTICA_TRUSTED_PROXIES")),
-		CloudURL:                       strings.TrimSpace(os.Getenv("MULTICA_CLOUD_URL")),
+		CloudURL:                       deployment.Service("cloudUrl", "MULTICA_CLOUD_URL"),
 		CloudServiceToken:              strings.TrimSpace(os.Getenv("MULTICA_CLOUD_SERVICE_TOKEN")),
 		CloudTimeout:                   35 * time.Second,
 		AttachmentDownloadMode:         os.Getenv("ATTACHMENT_DOWNLOAD_MODE"),
@@ -3426,8 +3427,11 @@ func optionalUUID(s string) pgtype.UUID {
 // MULTICA_THEME_REGISTRY_URL points it at another registry's index.json. A
 // URL that does not parse turns the store off rather than failing the boot.
 func themeStoreFromEnv() *themestore.Store {
+	if deployment.Independent() && (!deployment.Enabled("themes") || deployment.Service("themeRegistryUrl", "MULTICA_THEME_REGISTRY_URL") == "") {
+		return nil
+	}
 	store, err := themestore.New(themestore.Config{
-		IndexURL: strings.TrimSpace(os.Getenv("MULTICA_THEME_REGISTRY_URL")),
+		IndexURL: deployment.Service("themeRegistryUrl", "MULTICA_THEME_REGISTRY_URL"),
 	})
 	if err != nil {
 		slog.Error("theme store: turned off", "error", err)

@@ -29,8 +29,10 @@ function collectLeaves(
   return { leaves, emptyObjects };
 }
 
+// Brand names are supplied globally by createI18n; a translation may omit the
+// product subject without changing the arguments required from its caller.
 function placeholdersOf(text: string): string[] {
-  return [...new Set([...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]!))].sort();
+  return [...new Set([...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]!))].filter((name) => !["brandName", "supportContact"].includes(name)).sort();
 }
 
 const PLURAL_SUFFIX_RE = /_(zero|one|two|few|many|other)$/;

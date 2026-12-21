@@ -12,6 +12,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/logger"
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 type startMikaOnboardingRequest struct {
@@ -320,7 +322,7 @@ func mikaOnboardingProfileBlock(
 	}
 	if len(useCases) > 0 {
 		// Joined with "; " because several labels contain their own commas.
-		fmt.Fprintf(&b, "- Wants to use Multica to: %s\n", strings.Join(useCases, "; "))
+		fmt.Fprintf(&b, deployment.FormatText("- Wants to use Multica to: %s\n"), strings.Join(useCases, "; "))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }

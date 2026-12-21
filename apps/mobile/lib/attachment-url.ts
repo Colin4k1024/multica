@@ -1,3 +1,4 @@
+import { deploymentApiUrl } from "./service-url";
 /**
  * Resolve a server-relative attachment URL against the configured API base.
  *
@@ -24,7 +25,7 @@
  *                             base before joining).
  */
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
+const API_URL = deploymentApiUrl(process.env.EXPO_PUBLIC_API_URL) ?? "";
 
 export function resolveAttachmentUrlWithBase(
   rawUrl: string | null | undefined,

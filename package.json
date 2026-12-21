@@ -41,7 +41,9 @@
     "ui:add": "cd packages/ui && npx shadcn@latest add",
     "generate:brand": "node scripts/brand/generate.mjs",
     "generate:attachment-text-preview": "node scripts/generate-attachment-text-preview.mjs",
-    "generate:reserved-slugs": "node scripts/generate-reserved-slugs.mjs"
+    "generate:reserved-slugs": "node scripts/generate-reserved-slugs.mjs",
+    "brand:generate": "node scripts/brand/configure.mjs",
+    "brand:check": "node scripts/brand/configure.mjs --check"
   },
   "engines": {
     "node": ">=22"
@@ -82,6 +84,7 @@
     "postcss": "catalog:",
     "turbo": "^2.5.4",
     "typescript": "catalog:",
-    "yaml": "catalog:"
+    "yaml": "catalog:",
+    "sharp": "catalog:"
   }
 }

@@ -498,3 +498,9 @@ For more scenarios, see [Troubleshooting](/troubleshooting).
 - [Environment variables](/environment-variables) — the full server configuration reference.
 - [Self-hosting guide](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) — Kubernetes, upgrades, and manual deployment.
 - [Desktop app](/desktop-app) — connect Desktop to a self-hosted service.
+
+## Custom application branding
+
+Edit `brand.config.json` at the repository root. Set `name` to change the application display name and installer name; optionally set `assets.logo`, `assets.wordmark`, and `assets.appIcon` to repository-relative SVG/PNG files. PNG app icons must be square and at least 1024 pixels. Run `pnpm brand:generate`, then rebuild the Web image or client. Use `identity.desktopAppId`, `identity.urlScheme`, `identity.mobileBundleId`, and `identity.mobileSlug` for native identifiers. Regenerate and rebuild after editing them; signing and store registration remain separate steps. See `scripts/brand/README.md` in the source repository for defaults, supported surfaces, and distribution limitations.
+
+Custom brands now default to independent service mode. With no own endpoints configured, login and optional remote features stay disabled instead of falling back to official services. Configure deployment.services and deployment.features in brand.config.json, keep secrets in the backend environment, then regenerate and rebuild. See scripts/brand/README.md and .env.independent.example in the repository.

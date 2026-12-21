@@ -1,3 +1,4 @@
+import { brand } from "./lib/brand.generated";
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
 /**
@@ -17,21 +18,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: isProd
-      ? "Multica"
+      ? brand.name
       : isStaging
-        ? "Multica (Staging)"
-        : "Multica (Dev)",
-    slug: "multica-mobile",
+        ? `${brand.name} (Staging)`
+        : `${brand.name} (Dev)`,
+    slug: brand.identity.mobileSlug,
     version: "0.1.0",
     orientation: "portrait",
     userInterfaceStyle: "automatic",
-    scheme: "multica",
+    scheme: brand.identity.urlScheme,
     // 1024x1024 full-bleed, no-alpha source that belongs to mobile alone. Do
     // not point this back at the desktop icon (apps/desktop/build/icon.png):
     // that one is padded for macOS, and iOS would mask it a second time, which
     // is the white ring from #6995. Expo prebuild generates every required iOS
     // icon size from this single PNG.
-    icon: "./assets/icon.png",
+    icon: brand.custom ? "./assets/brand/icon.png" : "./assets/icon.png",
     ios: {
       // Expo keeps the top-level portrait policy for iPhone while adding all
       // iPad orientations required for multitasking when tablet support is on.
@@ -57,10 +58,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // auto-loads `.env.<mode>.local` regardless of APP_ENV) and collapse
       // dev / staging / prod onto a single id.
       bundleIdentifier: isProd
-        ? (process.env.EXPO_BUNDLE_IDENTIFIER_PROD ?? "ai.multica.mobile")
+        ? (process.env.EXPO_BUNDLE_IDENTIFIER_PROD ?? brand.identity.mobileBundleId)
         : isStaging
-          ? (process.env.EXPO_BUNDLE_IDENTIFIER_STAGING ?? "ai.multica.mobile.staging")
-          : (process.env.EXPO_BUNDLE_IDENTIFIER_DEV ?? "ai.multica.mobile.dev"),
+          ? (process.env.EXPO_BUNDLE_IDENTIFIER_STAGING ?? `${brand.identity.mobileBundleId}.staging`)
+          : (process.env.EXPO_BUNDLE_IDENTIFIER_DEV ?? `${brand.identity.mobileBundleId}.dev`),
+    },
+    android: {
+      ...config.android,
+      package: `${brand.identity.mobileBundleId}${isProd ? "" : isStaging ? ".staging" : ".dev"}`,
     },
     plugins: [
       "expo-router",
@@ -77,7 +82,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           // iOS 14+. Camera + microphone are disabled — we only ever read
           // from the existing photo library.
           photosPermission:
-            "Allow Multica to access your photos to attach images to issues and comments.",
+            `Allow ${brand.name} to access your photos to attach images to issues and comments.`,
           cameraPermission: false,
           microphonePermission: false,
         },

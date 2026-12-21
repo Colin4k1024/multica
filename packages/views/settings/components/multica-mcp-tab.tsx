@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@multica/core/brand";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -84,6 +85,7 @@ export function buildMCPEndpointURL(workspaceSlug?: string | null): string {
     base = window.location.origin.replace(/\/+$/, "");
   }
   if (!base) {
+    if (brand.deployment.independent) throw new Error("The deployment API URL is not configured");
     base = "https://api.multica.ai";
   }
   if (workspaceSlug) {

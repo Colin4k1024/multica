@@ -1,0 +1,22 @@
+# Use after docker-compose.selfhost.yml. Build from this configured checkout.
+services:
+  backend:
+    image: cangming-backend:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MULTICA_DEPLOYMENT_MODE: independent
+  frontend:
+    image: cangming-web:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+  collab:
+    image: cangming-collab:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile.collab

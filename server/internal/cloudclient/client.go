@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"net/http"
 	"net/url"
@@ -92,6 +93,7 @@ func NewClient(cfg Config) *Client {
 		clone := *cfg.HTTPClient
 		httpClient = &clone
 	}
+	httpClient.Transport = deployment.WrapTransport(httpClient.Transport, cfg.BaseURL)
 	// Requests carry the service token, so they must not follow a redirect
 	// to another URL.
 	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

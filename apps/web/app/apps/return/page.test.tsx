@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "@multica/core/i18n/react";
 import { RESOURCES } from "@multica/views/locales";
-import enAuth from "@multica/views/locales/en/auth.json";
+import { brand } from "@multica/core/brand";
 import {
   buildDesktopAppConnectCallbackUrl,
   OPEN_DESKTOP_FALLBACK_URL,
@@ -92,12 +92,12 @@ describe("AppConnectReturnPage", () => {
     });
 
     expect(
-      screen.getByText(enAuth.web.desktop_handoff.opening_title),
+      screen.getByText(`Opening ${brand.name}`),
     ).toBeTruthy();
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: enAuth.web.desktop_handoff.open_button,
+        name: `Open ${brand.name} Desktop`,
       }),
     );
     expect(hrefSetter).toHaveBeenCalledTimes(2);
@@ -111,7 +111,7 @@ describe("AppConnectReturnPage", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: enAuth.web.desktop_handoff.open_button,
+        name: `Open ${brand.name} Desktop`,
       }),
     );
     expect(hrefSetter).toHaveBeenCalledWith(OPEN_DESKTOP_FALLBACK_URL);

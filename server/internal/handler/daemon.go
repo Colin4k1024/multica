@@ -44,6 +44,8 @@ import (
 	"github.com/multica-ai/multica/server/pkg/redact"
 	"github.com/multica-ai/multica/server/pkg/skillbundle"
 	"github.com/multica-ai/multica/server/pkg/taskfailure"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // claimPollHintMinDelay bounds a future mismatch between the hint query and
@@ -5142,8 +5144,8 @@ func worktreeClaimBlockReason(resources []ProjectResourceData, runtime db.AgentR
 			continue
 		}
 		return fmt.Sprintf(
-			"This machine's Multica runtime does not support parallel (worktree) mode, which %q is set to use. "+
-				"Update the Multica app on that machine to the latest version, then re-run this task. "+
+			deployment.FormatText("This machine's Multica runtime does not support parallel (worktree) mode, which %q is set to use. ")+
+				deployment.Text("Update the Multica app on that machine to the latest version, then re-run this task. ")+
 				"Refusing to run rather than falling back to editing the directory directly, which is what this mode exists to prevent.",
 			ref.LocalPath)
 	}

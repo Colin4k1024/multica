@@ -1,3 +1,4 @@
+import { brand } from "../../lib/brand.generated";
 import type { CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 import {
@@ -54,6 +55,13 @@ export function MulticaIcon({
   style,
   ...props
 }: MulticaIconProps) {
+  if (brand.custom) {
+    return <svg viewBox="0 0 100 100" role={title ? "img" : undefined} aria-label={title}
+      aria-hidden={title ? undefined : true} className={cn("inline-block shrink-0", size == null && "size-[1em]", className)}
+      style={{ ...(size != null && { width: size, height: size }), ...style }} {...props}>
+      <image href={brand.logo} width="100" height="100" preserveAspectRatio="xMidYMid meet" />
+    </svg>;
+  }
   const { scale, stroke } = iconStar(size, shape);
   const intro = mode === "intro";
   const tileClass = "fill-multica-ink dark:fill-multica-paper";

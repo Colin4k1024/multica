@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@multica/core/brand";
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,8 +43,8 @@ import {
 
 export { validateCliCallback, formatCliCallbackHost, redirectToCliCallback };
 
-const TERMS_URL = "https://multica.ai/terms";
-const PRIVACY_URL = "https://multica.ai/privacy";
+const TERMS_URL = brand.deployment.independent ? brand.links.terms : "https://multica.ai/terms";
+const PRIVACY_URL = brand.deployment.independent ? brand.links.privacy : "https://multica.ai/privacy";
 const OTP_ERROR_CLEAR_DELAY_MS = 260;
 
 // Types
@@ -182,6 +183,7 @@ export function LoginPage({
   const handleSendCode = useCallback(
     async (e?: React.FormEvent) => {
       e?.preventDefault();
+      if (brand.deployment.independent && !brand.deployment.features.emailLogin) return;
       if (!email) {
         setError(t(($) => $.common.email_required));
         return;
@@ -455,6 +457,9 @@ export function LoginPage({
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {brand.deployment.independent && !brand.deployment.features.emailLogin && !brand.deployment.features.googleLogin && (
+                    <Alert><AlertDescription>{t(($) => $.signin.deployment_not_configured)}</AlertDescription></Alert>
+                  )}
                   {sessionExpired && (
                     <Alert>
                       <AlertDescription>
@@ -464,7 +469,7 @@ export function LoginPage({
                       </AlertDescription>
                     </Alert>
                   )}
-                  <form id="login-form" onSubmit={handleSendCode} className="space-y-4">
+                  {(!brand.deployment.independent || brand.deployment.features.emailLogin) && <form id="login-form" onSubmit={handleSendCode} className="space-y-4" inert={brand.deployment.independent && !brand.deployment.features.emailLogin}>
                     <div className="space-y-2">
                       <Label htmlFor="login-email">{t(($) => $.common.email)}</Label>
                       <Input
@@ -480,10 +485,10 @@ export function LoginPage({
                     {error && (
                       <p role="alert" className="text-body text-destructive">{error}</p>
                     )}
-                  </form>
+                  </form>}
                 </CardContent>
                 <CardFooter className="flex flex-col gap-3">
-                  <Button
+                  {(!brand.deployment.independent || brand.deployment.features.emailLogin) && <Button
                     type="submit"
                     form="login-form"
                     className="w-full"
@@ -493,8 +498,8 @@ export function LoginPage({
                     {loading
                       ? t(($) => $.signin.sending)
                       : t(($) => $.signin.continue)}
-                  </Button>
-                  {(google || onGoogleLogin) && (
+                  </Button>}
+                  {(!brand.deployment.independent || brand.deployment.features.googleLogin) && (google || onGoogleLogin) && (
                     <Button
                       type="button"
                       variant="outline"
@@ -531,7 +536,7 @@ export function LoginPage({
           </motion.div>
         </AnimatedHeight>
       </Card>
-      {activeStep === "email" && hostedService && <TermsConsent />}
+      {activeStep === "email" && (hostedService || brand.deployment.independent) && TERMS_URL && PRIVACY_URL && <TermsConsent />}
     </div>
   );
 }

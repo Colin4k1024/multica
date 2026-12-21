@@ -1,3 +1,4 @@
+import { brand } from "./brand.generated";
 import { parseWorkspaceSlug } from "./workspace-window";
 
 export const APP_CONNECT_CALLBACK_CHANNEL = "apps:connect-callback";
@@ -46,7 +47,7 @@ export function parseAppConnectDeepLink(
   try {
     const link = new URL(value);
     if (
-      link.protocol !== "multica:" ||
+      link.protocol !== `${brand.identity.urlScheme}:` ||
       link.host !== "apps" ||
       link.pathname !== "/callback"
     ) {

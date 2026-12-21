@@ -39,6 +39,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // errAutostartUnmanaged is the platform writers' and removers' backstop
@@ -172,7 +174,7 @@ var daemonAutostartCmd = &cobra.Command{
 		"re-runs 'multica daemon start --foreground' for this profile — a Run key on Windows, a " +
 		"launchd LaunchAgent on macOS, a systemd user unit (or an XDG autostart entry when systemd " +
 		"is unavailable) on Linux. 'multica daemon start' never registers on its own; it only hints " +
-		"and refreshes an existing Multica-created entry. 'daemon stop' stops the daemon for now and " +
+		deployment.Text("and refreshes an existing Multica-created entry. 'daemon stop' stops the daemon for now and ") +
 		"does not remove the registration.",
 }
 
@@ -230,7 +232,7 @@ func refuseUnmanagedAutostart(cur autostartState, action string) error {
 	if cur.Present && !cur.Managed {
 		return fmt.Errorf(
 			"%s exists at %s but was not created by Multica; refusing to %s it.\n"+
-				"Remove that file yourself if you want Multica to manage autostart, then rerun the command",
+				deployment.Text("Remove that file yourself if you want Multica to manage autostart, then rerun the command"),
 			mechanismLabel(cur.Mechanism), cur.Location, action)
 	}
 	return nil
@@ -569,9 +571,9 @@ func windowsQuoteArg(s string) string {
 // the name doubles as the ownership marker (see autostartManagedComment).
 func windowsRunValueName(profile string) string {
 	if profile == "" {
-		return "Multica"
+		return deployment.Text("Multica")
 	}
-	return "Multica (" + profile + ")"
+	return deployment.Text("Multica (") + profile + ")"
 }
 
 // windowsAutostartCommand renders the Run value: a single command line, since
@@ -778,7 +780,7 @@ func systemdUnitContent(spec autostartSpec) string {
 	var b strings.Builder
 	b.WriteString(autostartManagedComment + "\n")
 	b.WriteString("[Unit]\n")
-	b.WriteString("Description=Multica agent runtime daemon\n")
+	b.WriteString(deployment.Text("Description=Multica agent runtime daemon\n"))
 	b.WriteString("StartLimitIntervalSec=120\n")
 	b.WriteString("StartLimitBurst=5\n")
 	b.WriteString("\n[Service]\n")
@@ -850,8 +852,8 @@ func xdgAutostartContent(spec autostartSpec) string {
 	b.WriteString(autostartManagedComment + "\n")
 	b.WriteString("Type=Application\n")
 	b.WriteString("Version=1.0\n")
-	b.WriteString("Name=Multica daemon\n")
-	b.WriteString("Comment=Start the Multica agent runtime daemon at login\n")
+	b.WriteString(deployment.Text("Name=Multica daemon\n"))
+	b.WriteString(deployment.Text("Comment=Start the Multica agent runtime daemon at login\n"))
 	b.WriteString("Exec=" + strings.Join(quoted, " ") + "\n")
 	b.WriteString("Terminal=false\n")
 	b.WriteString("NoDisplay=true\n")

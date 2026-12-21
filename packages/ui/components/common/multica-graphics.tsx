@@ -1,3 +1,4 @@
+import { brand } from "../../lib/brand.generated";
 import { cn } from "../../lib/utils";
 import { STAR_GRAPHIC_STROKE, starPath } from "../../lib/multica-brand";
 
@@ -35,6 +36,7 @@ export function MulticaStarRow({
   const step = 100 * (1 + ROW_GAP);
   const width = step * (count - 1) + 100;
   const delayOf = (i: number) => delay + i * STAR_STAGGER_S + (i === count - 1 ? 0.3 : 0);
+  if (brand.custom) return null;
   return (
     <svg
       viewBox={`0 0 ${width} 100`}
@@ -67,6 +69,7 @@ interface MulticaBleedMarkProps extends React.ComponentProps<"svg"> {
  * follows `currentColor`.
  */
 export function MulticaBleedMark({ enterDelay, className, ...props }: MulticaBleedMarkProps) {
+  if (brand.custom) return null;
   return (
     <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" className={cn("block", className)} {...props}>
       <path

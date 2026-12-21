@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"log/slog"
 	"math"
@@ -366,6 +367,10 @@ func contains(slice []string, s string) bool {
 }
 
 func (h *Handler) SendCode(w http.ResponseWriter, r *http.Request) {
+	if !deployment.Enabled("emailLogin") {
+		writeError(w, http.StatusServiceUnavailable, "email sign-in is not configured for this deployment")
+		return
+	}
 	var req SendCodeRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -476,6 +481,10 @@ func (h *Handler) SendCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) VerifyCode(w http.ResponseWriter, r *http.Request) {
+	if !deployment.Enabled("emailLogin") {
+		writeError(w, http.StatusServiceUnavailable, "email sign-in is not configured for this deployment")
+		return
+	}
 	var req VerifyCodeRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -692,6 +701,10 @@ func (h *Handler) googleHTTPClient() *http.Client {
 }
 
 func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
+	if !deployment.Enabled("googleLogin") {
+		writeError(w, http.StatusServiceUnavailable, "Google sign-in is not configured for this deployment")
+		return
+	}
 	var req GoogleLoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")

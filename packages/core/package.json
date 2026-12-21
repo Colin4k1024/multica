@@ -229,7 +229,9 @@
     "./runtimes/qoder": "./runtimes/qoder.ts",
     "./undo": "./undo/index.ts",
     "./docs": "./docs/index.ts",
-    "./time/natural": "./time/natural.ts"
+    "./time/natural": "./time/natural.ts",
+    "./brand": "./brand/generated.ts",
+    "./brand/policy": "./brand/policy.ts"
   },
   "dependencies": {
     "@formatjs/intl-localematcher": "catalog:",

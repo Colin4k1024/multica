@@ -1,3 +1,4 @@
+import { brand } from "./brand.generated";
 export interface RuntimeConfig {
   schemaVersion: 1;
   apiUrl: string;
@@ -15,9 +16,9 @@ export type RuntimeConfigResult =
 
 export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
   schemaVersion: 1,
-  apiUrl: "https://api.multica.ai",
-  wsUrl: "wss://api.multica.ai/ws",
-  appUrl: "https://multica.ai",
+  apiUrl: brand.deployment.independent ? brand.deployment.services.apiUrl : "https://api.multica.ai",
+  wsUrl: brand.deployment.independent ? brand.deployment.services.wsUrl : "wss://api.multica.ai/ws",
+  appUrl: brand.deployment.independent ? brand.deployment.services.appUrl : "https://multica.ai",
 });
 
 const LOCAL_DEV_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
@@ -74,6 +75,15 @@ export function parseRuntimeConfig(raw: string): RuntimeConfig {
   const wsUrl = optionalString(obj.wsUrl, "wsUrl");
 
   const normalizedApiUrl = normalizeHttpUrl(apiUrl, "apiUrl");
+  if (brand.deployment.independent) {
+    for (const value of [apiUrl, appUrl, wsUrl]) {
+      if (!value) continue;
+      const host = new URL(value).hostname.toLowerCase().replace(/\.$/, "");
+      if (host === "multica.ai" || host.endsWith(".multica.ai") || host === "copilothub.ai" || host.endsWith(".copilothub.ai")) {
+        throw new Error("Official service endpoints are disabled for this deployment");
+      }
+    }
+  }
   return {
     schemaVersion: 1,
     apiUrl: normalizedApiUrl,

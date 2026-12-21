@@ -3,6 +3,7 @@ package selfhosttelemetry
 import (
 	"bytes"
 	"context"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"net/http"
 	"time"
 )
@@ -25,7 +26,7 @@ type eventSender interface {
 	Close()
 }
 
-// HTTPClient only knows the fixed first-party V1 endpoint. The unexported test
+// HTTPClient uses the configured own collector in independent deployments. The unexported test
 // constructor below permits local fake servers without creating a deployment
 // configuration surface that could redirect production telemetry.
 type HTTPClient struct {
@@ -34,11 +35,15 @@ type HTTPClient struct {
 }
 
 func newHTTPClient() *HTTPClient {
+	endpoint := productionEndpoint
+	if deployment.Independent() {
+		endpoint = deployment.Service("telemetryUrl", "MULTICA_TELEMETRY_URL")
+	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	return &HTTPClient{
-		endpoint: productionEndpoint,
+		endpoint: endpoint,
 		client: &http.Client{
-			Transport: transport,
+			Transport: deployment.WrapTransport(transport, endpoint),
 			Timeout:   httpTimeout,
 			// Never forward the snapshot to a redirect target. Endpoint ownership
 			// is part of the privacy boundary, not merely a convenience default.

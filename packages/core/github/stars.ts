@@ -1,3 +1,4 @@
+import { brand } from "../brand/generated";
 import { queryOptions } from "@tanstack/react-query";
 
 export const MULTICA_GITHUB_REPO = "multica-ai/multica";
@@ -10,8 +11,10 @@ export const MULTICA_GITHUB_URL = `https://github.com/${MULTICA_GITHUB_REPO}`;
  * spends their own IP's anonymous rate limit instead of a shared server one.
  */
 export async function fetchGithubStars(): Promise<number | null> {
+  if (brand.deployment.independent && (!brand.deployment.features.github || !brand.deployment.services.githubApiUrl)) return null;
   try {
-    const res = await fetch(`https://api.github.com/repos/${MULTICA_GITHUB_REPO}`, {
+    const res = await fetch(brand.deployment.independent ? brand.deployment.services.githubApiUrl : `https://api.github.com/repos/${MULTICA_GITHUB_REPO}`, {
+      redirect: brand.deployment.independent ? "error" : "follow",
       headers: { Accept: "application/vnd.github+json" },
     });
     if (!res.ok) return null;

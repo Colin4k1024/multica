@@ -498,3 +498,9 @@ Para mais cenários, consulte [Solução de problemas](/troubleshooting).
 - [Variáveis de ambiente](/environment-variables) — referência completa de configuração do servidor.
 - [Guia de auto-hospedagem](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) — Kubernetes, atualizações e implantação manual.
 - [Aplicativo Desktop](/desktop-app) — conecte o Desktop a um serviço auto-hospedado.
+
+## Personalizar a marca do aplicativo
+
+Edite `brand.config.json` na raiz do repositório. Use `name` para definir o nome exibido e o nome do instalador. Os campos opcionais `assets.logo`, `assets.wordmark` e `assets.appIcon` recebem caminhos SVG/PNG dentro do repositório. Ícones PNG devem ser quadrados e ter pelo menos 1024 pixels. Execute `pnpm brand:generate` e reconstrua a imagem Web ou o cliente. Configure os identificadores com `identity.desktopAppId`, `identity.urlScheme`, `identity.mobileBundleId` e `identity.mobileSlug`, depois gere novamente e reconstrua. Assinatura e registros nas lojas continuam sendo etapas separadas. Consulte `scripts/brand/README.md` no código-fonte para padrões, cobertura e limites de distribuição.
+
+Marcas personalizadas usam o modo independente por padrão. Sem endereços próprios, o login e os recursos remotos opcionais ficam desativados, sem recorrer aos serviços oficiais. Configure deployment.services e deployment.features em brand.config.json, mantenha segredos no backend e gere e compile novamente. Consulte scripts/brand/README.md e .env.independent.example.

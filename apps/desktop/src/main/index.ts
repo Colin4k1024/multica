@@ -1,3 +1,6 @@
+import { session } from "electron";
+import { allowsDeploymentURL } from "../shared/deployment-policy";
+import { brand } from "../shared/brand.generated";
 import {
   app,
   autoUpdater as nativeAutoUpdater,
@@ -167,7 +170,9 @@ function installDownloadSaveDialogHandler(window: BrowserWindow): void {
 // asar), so swap the segment — same pattern as bundledCliPath() in
 // daemon-manager.ts. In dev `__dirname` has no `app.asar`, so the replace
 // is a no-op.
-const BUNDLED_ICON_PATH = join(__dirname, "../../resources/icon.png").replace(
+const BUNDLED_ICON_PATH = brand.custom
+  ? (is.dev ? join(__dirname, "../../../../.branding/icons/512x512.png") : join(process.resourcesPath, "brand-icon.png"))
+  : join(__dirname, "../../resources/icon.png").replace(
   "app.asar",
   "app.asar.unpacked",
 );
@@ -197,7 +202,7 @@ if (process.platform !== "win32") {
 // Before anything can log: release builds write to stdout/stderr too.
 ignoreBrokenStdio();
 
-const PROTOCOL = "multica";
+const PROTOCOL = brand.identity.urlScheme;
 const devLog = is.dev ? createBestEffortDevLog() : undefined;
 
 // Where the main process parks a freeze/crash breadcrumb until the next
@@ -874,8 +879,8 @@ function createIssueWindow(context: IssueWindowContext): void {
 // lock file. Default (no env var) keeps behavior unchanged — the common
 // single-worktree case still lands at "Multica Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "Multica Canary";
+  ? `${brand.name} Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : `${brand.name} Canary`;
 
 if (is.dev) {
   app.setName(DEV_APP_NAME);
@@ -887,7 +892,9 @@ if (is.dev) {
   // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("Multica");
+  // Preserve the existing profile path when changing the display name.
+  app.setPath("userData", join(app.getPath("appData"), brand.deployment.independent ? brand.name : "Multica"));
+  app.setName(brand.name);
 }
 
 // --- Protocol registration -----------------------------------------------
@@ -963,8 +970,15 @@ if (!gotTheLock) {
       },
     });
 
+    if (brand.deployment.independent) {
+      const origins = runtimeConfigResult.ok ? Object.values(runtimeConfigResult.config).filter((value): value is string => typeof value === "string") : [];
+      session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+        callback({ cancel: !allowsDeploymentURL(details.url, origins) });
+      });
+    }
+
     electronApp.setAppUserModelId(
-      is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
+      is.dev ? `${brand.identity.desktopAppId}.dev` : brand.identity.desktopAppId,
     );
 
     // macOS: replace the default Electron dock icon with the bundled logo
@@ -1453,10 +1467,12 @@ if (!gotTheLock) {
       onCheckForUpdates: handleCheckForUpdates,
       onInstallUpdate: handleInstallUpdate,
       onOpenDocs: () => {
-        void openExternalSafely("https://multica.ai/docs");
+        if (brand.links.docs) void openExternalSafely(brand.links.docs);
       },
       onReportIssue: () => {
-        void openExternalSafely("https://github.com/multica-ai/multica/issues");
+        if (brand.deployment.independent) {
+          if (brand.links.issues) void openExternalSafely(brand.links.issues);
+        } else void openExternalSafely("https://github.com/multica-ai/multica/issues");
       },
     });
 

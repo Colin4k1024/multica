@@ -1,5 +1,7 @@
 package service
 
+import "github.com/multica-ai/multica/server/internal/deployment"
+
 import (
 	"bufio"
 	"encoding/base64"
@@ -369,7 +371,7 @@ func TestBuildInvitationParams_SubjectStripsControls(t *testing.T) {
 	if strings.ContainsAny(p.Subject, "\r\n\t") {
 		t.Errorf("subject still contains control characters: %q", p.Subject)
 	}
-	if p.Subject != "Alice invited you to Acme on Multica" {
+	if p.Subject != deployment.Text("Alice invited you to Acme on Multica") {
 		t.Errorf("unexpected subject: %q", p.Subject)
 	}
 }
@@ -402,7 +404,7 @@ func TestBuildInvitationParams_SubjectTruncated(t *testing.T) {
 	)
 	// Template: "Alice invited you to <ws> on Multica"
 	// ws is capped at maxSubjectFieldRunes; overall subject should also be bounded.
-	maxExpected := len("Alice invited you to  on Multica") + maxSubjectFieldRunes
+	maxExpected := len(deployment.Text("Alice invited you to  on Multica")) + maxSubjectFieldRunes
 	if runes := len([]rune(p.Subject)); runes > maxExpected {
 		t.Errorf("subject not bounded: %d runes, max %d: %q", runes, maxExpected, p.Subject)
 	}

@@ -14,6 +14,8 @@ import (
 
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/dbid"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const (
@@ -113,7 +115,7 @@ func normalizeClientHeader(raw string) string {
 	case "cursor", "cursor-ide", "cursor-agent":
 		return "Cursor"
 	case "multica-cli-mcp":
-		return "Multica CLI"
+		return deployment.Text("Multica CLI")
 	default:
 		return sanitizeLabel(s)
 	}

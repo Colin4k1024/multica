@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter, Geist_Mono, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
@@ -88,19 +89,19 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.multica.ai"),
+  metadataBase: brand.deployment.independent ? (brand.links.home ? new URL(brand.links.home) : undefined) : new URL("https://www.multica.ai"),
   title: {
     default: SITE_TITLE,
     template: TITLE_TEMPLATE,
   },
-  description:
+  description: brand.custom ? brand.description :
     "The team workspace for coding agents. Connect Antigravity, Claude Code, Codex, and more to one shared board — run recurring engineering work and review every result.",
   icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
-    shortcut: ["/favicon.svg"],
+    icon: [{ url: brand.custom ? "/brand/icon-32.png" : "/favicon.svg", type: brand.custom ? "image/png" : "image/svg+xml" }],
+    shortcut: [brand.custom ? "/brand/icon-32.png" : "/favicon.svg"],
     // iOS never reads the manifest's icons for the home screen; it needs its
     // own opaque, full-bleed square and rounds the corners itself.
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: brand.custom ? "/brand/icon-180.png" : "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   // Home-screen behaviour: launch without browser chrome, and label the icon
   // "Multica" rather than the long SEO <title>. `capable` renders the
@@ -109,7 +110,7 @@ export const metadata: Metadata = {
   // manifest's `display` instead (honoured since iOS 16.4).
   appleWebApp: {
     capable: true,
-    title: "Multica",
+    title: brand.shortName,
     // `default` keeps the web view below the status bar, which iOS paints in
     // the theme colour with legible text. `black-translucent` would put the
     // page under it too, but always draws the status text white, unreadable
@@ -118,13 +119,13 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "Multica",
+    siteName: brand.name,
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    site: "@MulticaAI",
-    creator: "@MulticaAI",
+    site: brand.custom ? undefined : "@MulticaAI",
+    creator: brand.custom ? undefined : "@MulticaAI",
   },
   alternates: {
     canonical: "/",

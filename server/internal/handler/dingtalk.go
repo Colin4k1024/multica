@@ -18,6 +18,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/integrations/dingtalk"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // DingTalkInstallationResponse is the wire shape for a DingTalk installation
@@ -628,7 +630,7 @@ func (h *Handler) RegisterDingTalkBYO(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, dingtalk.ErrRobotOwnedByArchivedAgent):
 			writeError(w, http.StatusConflict, "this DingTalk robot is connected to an archived agent in this workspace — restore that agent, or disconnect its robot, before connecting it here")
 		case errors.Is(err, dingtalk.ErrRobotOwnedByAnotherWorkspace):
-			writeError(w, http.StatusConflict, "this DingTalk robot is already connected to a different Multica workspace — disconnect it there before connecting it here")
+			writeError(w, http.StatusConflict, deployment.Text("this DingTalk robot is already connected to a different Multica workspace — disconnect it there before connecting it here"))
 		case errors.Is(err, dingtalk.ErrCredentialValidation):
 			// The access-token mint rejected the pasted credentials (a user error),
 			// so guide the user to recheck them.
@@ -763,7 +765,7 @@ func (h *Handler) RedeemDingTalkBindingToken(w http.ResponseWriter, r *http.Requ
 		case errors.Is(err, dingtalk.ErrBindingTokenInvalid):
 			writeError(w, http.StatusGone, "binding token invalid or expired")
 		case errors.Is(err, dingtalk.ErrBindingAlreadyAssigned):
-			writeError(w, http.StatusConflict, "this DingTalk account is already bound to a different Multica user")
+			writeError(w, http.StatusConflict, deployment.Text("this DingTalk account is already bound to a different Multica user"))
 		case errors.Is(err, dingtalk.ErrBindingNotWorkspaceMember):
 			writeError(w, http.StatusForbidden, "binding refused (are you a workspace member?)")
 		default:

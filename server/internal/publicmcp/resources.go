@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const (
@@ -28,21 +30,21 @@ type parsedResourceURI struct {
 func resourceTemplates() []map[string]any {
 	return []map[string]any{
 		{
-			"uriTemplate": "multica://w/{slug}/issues/{identifier}",
-			"name":        "Multica Issue",
-			"description": "Read a Multica issue (metadata, description, pinned comments, and recent discussion summaries) as Markdown.",
+			"uriTemplate": (strings.ReplaceAll("multica://w/{slug}/issues/{identifier}", "multica://", deployment.URLScheme()+"://")),
+			"name":        deployment.Text("Multica Issue"),
+			"description": deployment.Text("Read a Multica issue (metadata, description, pinned comments, and recent discussion summaries) as Markdown."),
 			"mimeType":    resourceMimeMarkdown,
 		},
 		{
-			"uriTemplate": "multica://w/{slug}/docs/{id}",
-			"name":        "Multica Doc",
-			"description": "Read a Multica document's full Markdown content and metadata.",
+			"uriTemplate": (strings.ReplaceAll("multica://w/{slug}/docs/{id}", "multica://", deployment.URLScheme()+"://")),
+			"name":        deployment.Text("Multica Doc"),
+			"description": deployment.Text("Read a Multica document's full Markdown content and metadata."),
 			"mimeType":    resourceMimeMarkdown,
 		},
 		{
-			"uriTemplate": "multica://w/{slug}/projects/{id}",
-			"name":        "Multica Project",
-			"description": "Read a Multica project overview including linked resources and active issues as Markdown.",
+			"uriTemplate": (strings.ReplaceAll("multica://w/{slug}/projects/{id}", "multica://", deployment.URLScheme()+"://")),
+			"name":        deployment.Text("Multica Project"),
+			"description": deployment.Text("Read a Multica project overview including linked resources and active issues as Markdown."),
 			"mimeType":    resourceMimeMarkdown,
 		},
 	}
@@ -50,19 +52,19 @@ func resourceTemplates() []map[string]any {
 
 func parseResourceURI(raw string) (parsedResourceURI, error) {
 	trimmed := strings.TrimSpace(raw)
-	if !strings.HasPrefix(trimmed, "multica://") {
-		return parsedResourceURI{}, fmt.Errorf("unsupported resource URI %q (expected multica://w/{slug}/{issues|docs|projects}/{id})", raw)
+	if !strings.HasPrefix(trimmed, (strings.ReplaceAll("multica://", "multica://", deployment.URLScheme()+"://"))) {
+		return parsedResourceURI{}, fmt.Errorf((strings.ReplaceAll("unsupported resource URI %q (expected multica://w/{slug}/{issues|docs|projects}/{id})", "multica://", deployment.URLScheme()+"://")), raw)
 	}
 	u, err := url.Parse(trimmed)
 	if err != nil {
 		return parsedResourceURI{}, fmt.Errorf("invalid resource URI %q", raw)
 	}
 	if !strings.EqualFold(u.Host, "w") {
-		return parsedResourceURI{}, fmt.Errorf("invalid resource URI %q (expected multica://w/{slug}/...)", raw)
+		return parsedResourceURI{}, fmt.Errorf((strings.ReplaceAll("invalid resource URI %q (expected multica://w/{slug}/...)", "multica://", deployment.URLScheme()+"://")), raw)
 	}
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
 	if len(parts) != 3 || parts[0] == "" || parts[2] == "" {
-		return parsedResourceURI{}, fmt.Errorf("invalid resource URI %q (expected multica://w/{slug}/{issues|docs|projects}/{id})", raw)
+		return parsedResourceURI{}, fmt.Errorf((strings.ReplaceAll("invalid resource URI %q (expected multica://w/{slug}/{issues|docs|projects}/{id})", "multica://", deployment.URLScheme()+"://")), raw)
 	}
 	kind := strings.ToLower(parts[1])
 	switch kind {
@@ -128,7 +130,7 @@ func (s *Service) handleListResources(ctx context.Context, cc *callContext) (map
 					desc = fmt.Sprintf("Issue (%s) in %s", status, ws.Name)
 				}
 				issueRes = append(issueRes, map[string]any{
-					"uri":         fmt.Sprintf("multica://w/%s/issues/%s", url.PathEscape(ws.Slug), url.PathEscape(identifier)),
+					"uri":         fmt.Sprintf((strings.ReplaceAll("multica://w/%s/issues/%s", "multica://", deployment.URLScheme()+"://")), url.PathEscape(ws.Slug), url.PathEscape(identifier)),
 					"name":        name,
 					"description": desc,
 					"mimeType":    resourceMimeMarkdown,
@@ -156,7 +158,7 @@ func (s *Service) handleListResources(ctx context.Context, cc *callContext) (map
 					title = "Untitled Doc"
 				}
 				docRes = append(docRes, map[string]any{
-					"uri":         fmt.Sprintf("multica://w/%s/docs/%s", url.PathEscape(ws.Slug), url.PathEscape(id)),
+					"uri":         fmt.Sprintf((strings.ReplaceAll("multica://w/%s/docs/%s", "multica://", deployment.URLScheme()+"://")), url.PathEscape(ws.Slug), url.PathEscape(id)),
 					"name":        title,
 					"description": fmt.Sprintf("Document in %s", ws.Name),
 					"mimeType":    resourceMimeMarkdown,
@@ -184,7 +186,7 @@ func (s *Service) handleListResources(ctx context.Context, cc *callContext) (map
 					title = id
 				}
 				projectRes = append(projectRes, map[string]any{
-					"uri":         fmt.Sprintf("multica://w/%s/projects/%s", url.PathEscape(ws.Slug), url.PathEscape(id)),
+					"uri":         fmt.Sprintf((strings.ReplaceAll("multica://w/%s/projects/%s", "multica://", deployment.URLScheme()+"://")), url.PathEscape(ws.Slug), url.PathEscape(id)),
 					"name":        title,
 					"description": fmt.Sprintf("Project in %s", ws.Name),
 					"mimeType":    resourceMimeMarkdown,
@@ -434,7 +436,7 @@ func (s *Service) readProjectResourceMarkdown(ctx context.Context, cc *callConte
 	if docs, ok := payload["linked_docs"].([]map[string]any); ok && len(docs) > 0 {
 		b.WriteString("\n## Linked Docs\n\n")
 		for _, d := range docs {
-			fmt.Fprintf(&b, "- **%s** (`multica://w/%s/docs/%s`)\n", stringVal(d["title"]), ws.Slug, stringVal(d["id"]))
+			fmt.Fprintf(&b, (strings.ReplaceAll("- **%s** (`multica://w/%s/docs/%s`)\n", "multica://", deployment.URLScheme()+"://")), stringVal(d["title"]), ws.Slug, stringVal(d["id"]))
 		}
 	}
 

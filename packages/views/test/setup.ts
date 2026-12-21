@@ -1,6 +1,8 @@
+import { vi } from "vitest";
 // The type-only import keeps jest-dom's matcher types for every suite; the
 // runtime module is loaded only where there is a DOM for it to assert on.
 import type {} from "@testing-library/jest-dom/vitest";
+
 import "@multica/vitest-setup/web-storage";
 
 if (typeof window !== "undefined") {
@@ -59,3 +61,15 @@ if (typeof window !== "undefined") {
     Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
   }
 }
+
+vi.mock("@multica/core/brand", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
+});
+
+vi.mock("../../../packages/ui/lib/brand.generated", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
+});

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"log/slog"
 	"net/http"
 	"os"
@@ -357,6 +358,8 @@ func newMainHTTPServer(addr string, handler http.Handler) *http.Server {
 }
 
 func main() {
+	deployment.ApplyEnvironment()
+	deployment.InstallEgressPolicy()
 	logger.Init()
 	if res, err := processhardening.Apply(os.Getenv); err != nil {
 		slog.Error("refusing to start: " + err.Error() + "; set " + processhardening.EnvAllowDump + "=true to skip")

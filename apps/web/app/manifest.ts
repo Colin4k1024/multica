@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import type { MetadataRoute } from "next";
 
 /**
@@ -15,9 +16,9 @@ export const PWA_START_URL = "/inbox";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Multica",
-    short_name: "Multica",
-    description:
+    name: brand.name,
+    short_name: brand.shortName,
+    description: brand.custom ? brand.description :
       "The team workspace for coding agents — assign tasks, run recurring checks, and review every result together.",
     start_url: PWA_START_URL,
     scope: "/",
@@ -30,19 +31,19 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["productivity"],
     icons: [
       {
-        src: "/icons/icon-192.png",
+        src: brand.custom ? "/brand/icon-192.png" : "/icons/icon-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-512.png",
+        src: brand.custom ? "/brand/icon-512.png" : "/icons/icon-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icons/icon-maskable-512.png",
+        src: brand.custom ? "/brand/icon-512.png" : "/icons/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import { ArrowUpRight } from "@multica/ui/icons";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
@@ -40,17 +41,17 @@ export const baseOptions: BaseLayoutProps = {
     ),
   },
   links: [
-    {
+    ...(!brand.deployment.independent || brand.links.repository ? [{
       icon: <GitHubMark />,
       text: externalLinkText("GitHub"),
-      url: "https://github.com/multica-ai/multica",
+      url: brand.links.repository || "https://github.com/multica-ai/multica",
       external: true,
-    },
-    {
+    }] : []),
+    ...(brand.links.home ? [{
       icon: <MulticaIcon />,
-      text: externalLinkText("Multica"),
-      url: "https://multica.ai",
+      text: externalLinkText(brand.name),
+      url: brand.links.home,
       external: true,
-    },
+    }] : []),
   ],
 };

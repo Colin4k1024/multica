@@ -199,7 +199,7 @@ describe("IssueDeepLinkBridge", () => {
     render(ui());
     const previous = getActiveTab(useTabStore.getState());
     act(() => receive!(link("/acme/issues/ACM-1", "https://other.example")));
-    expect(error).toHaveBeenCalledWith(enIssues.desktop.link_other_instance);
+    expect(error).toHaveBeenCalledWith(enIssues.desktop.link_other_instance.replace("{{brandName}}", "Multica"));
     expect(getActiveTab(useTabStore.getState())).toBe(previous);
   });
 

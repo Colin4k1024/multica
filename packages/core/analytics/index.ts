@@ -1,3 +1,4 @@
+import { brand } from "../brand/generated";
 // Frontend analytics glue. Thin wrapper over posthog-js.
 //
 // The source-of-truth event catalog is `server/internal/analytics/events.go`. This module only
@@ -106,12 +107,13 @@ export function detectClientType(): ClientType {
  * treat as "use the existing instance").
  */
 export function initAnalytics(config: AnalyticsConfig | null | undefined): boolean {
+  if (brand.deployment.independent && (!brand.deployment.features.analytics || !brand.deployment.services.analyticsUrl)) return false;
   if (typeof window === "undefined") return false;
   if (!config?.key) return false;
   if (initialized) return true;
 
   posthog.init(config.key, {
-    api_host: config.host || "https://us.i.posthog.com",
+    api_host: brand.deployment.independent ? brand.deployment.services.analyticsUrl : config.host || "https://us.i.posthog.com",
     // person_profiles=identified_only keeps anonymous drive-by traffic off
     // the billed events until they actually identify, which aligns with how
     // our funnel is set up: signup is the first real funnel step.

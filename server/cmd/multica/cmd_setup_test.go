@@ -1,5 +1,7 @@
 package main
 
+import "github.com/multica-ai/multica/server/internal/deployment"
+
 import (
 	"bytes"
 	"fmt"
@@ -167,7 +169,7 @@ func TestSetupSelfHostProbeFailure(t *testing.T) {
 				}
 			})
 			output := stderr.read()
-			if !strings.Contains(output, tc.wantMessage) || !strings.Contains(output, "configuration was left unchanged") {
+			if !strings.Contains(output, deployment.Text(tc.wantMessage)) || !strings.Contains(output, "configuration was left unchanged") {
 				t.Errorf("missing probe failure message: %s", output)
 			}
 			if strings.Contains(output, "login gateway") != tc.wantGatewayHint {

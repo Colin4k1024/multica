@@ -1,3 +1,5 @@
+import { allowsServiceURL } from "@multica/core/brand/policy";
+import { brand } from "@multica/core/brand";
 type RuntimeEnv = Record<string, string | undefined>;
 
 function cleanUrl(raw: string | undefined): string | undefined {
@@ -55,6 +57,11 @@ function appendPath(baseUrl: string, path: string): string {
 }
 
 export function resolveRemoteApiUrl(env: RuntimeEnv): string | undefined {
+  if (brand.deployment.independent) {
+    const value = cleanApiBaseUrl(env.REMOTE_API_URL || env.NEXT_PUBLIC_API_URL || brand.deployment.services.apiUrl);
+    if (value && !allowsServiceURL(value)) throw new Error("Official API endpoints are disabled for this deployment");
+    return value;
+  }
   const explicitRemote = cleanApiBaseUrl(env.REMOTE_API_URL);
   if (explicitRemote) return explicitRemote;
 
@@ -96,12 +103,17 @@ export function resolveDevDocsUrl(env: RuntimeEnv): string {
 // (#6619). Returning undefined instead makes the browser fall back to
 // same-origin relative paths, which is what an unset value already does.
 export function resolveBrowserApiBaseUrl(env: RuntimeEnv): string | undefined {
-  return cleanApiBaseUrl(env.NEXT_PUBLIC_API_URL);
+  const value = cleanApiBaseUrl(env.NEXT_PUBLIC_API_URL || brand.deployment.services.apiUrl);
+  if (value && !allowsServiceURL(value)) throw new Error("Official API endpoints are disabled for this deployment");
+  return value;
 }
 
 export function resolveBrowserWsUrl(env: RuntimeEnv): string | undefined {
   const explicit = cleanUrl(env.NEXT_PUBLIC_WS_URL);
-  if (explicit) return explicit;
+  if (explicit) {
+    if (!allowsServiceURL(explicit)) throw new Error("Official WebSocket endpoints are disabled for this deployment");
+    return explicit;
+  }
 
   const apiUrl = resolveBrowserApiBaseUrl(env);
   return apiUrl ? tryDeriveWsUrl(apiUrl) : undefined;

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"html"
 	"net"
 	"net/http"
 	"net/url"
@@ -20,6 +21,8 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // loginTokenPrefixes are the token prefixes `multica login --token` accepts.
@@ -41,7 +44,7 @@ func validateLoginTokenPrefix(token string) error {
 
 var authCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Authenticate multica with Multica",
+	Short: deployment.Text("Authenticate multica with Multica"),
 }
 
 var authStatusCmd = &cobra.Command{
@@ -305,7 +308,7 @@ func runAuthLoginBrowser(cmd *cobra.Command) error {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
-		w.Write([]byte(callbackSuccessHTML))
+		w.Write([]byte(brandCallbackHTML()))
 		jwtCh <- token
 	})
 
@@ -626,4 +629,18 @@ func runAuthLogout(cmd *cobra.Command, _ []string) error {
 
 	fmt.Fprintln(os.Stderr, "Token removed. You are now logged out.")
 	return nil
+}
+
+func brandCallbackHTML() string {
+	page := callbackSuccessHTML
+	if deployment.Name() != "Multica" {
+		start := strings.Index(page, `<div class="brand">`)
+		if start >= 0 {
+			end := strings.Index(page[start:], `</div>`)
+			if end >= 0 {
+				page = page[:start] + `<div class="brand">` + html.EscapeString(deployment.Name()) + `</div>` + page[start+end+len(`</div>`):]
+			}
+		}
+	}
+	return strings.Replace(page, "<title>Multica — Authenticated</title>", "<title>"+html.EscapeString(deployment.Name())+" — Authenticated</title>", 1)
 }

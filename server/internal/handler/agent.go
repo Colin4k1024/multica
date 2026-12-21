@@ -35,6 +35,8 @@ import (
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 	"github.com/multica-ai/multica/server/pkg/remotemcp"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Mirrors AGENT_DESCRIPTION_MAX_LENGTH in packages/core/agents/constants.ts
@@ -3164,7 +3166,7 @@ func (h *Handler) ArchiveAgent(w http.ResponseWriter, r *http.Request) {
 	// bootstrap refuses to provision past an archived one. Other system agents
 	// are runtime infrastructure with no lifecycle of their own.
 	if agent.SystemKey.Valid && agent.SystemKey.String != "" && agent.SystemKey.String != service.MikaSystemKey {
-		writeError(w, http.StatusBadRequest, "this agent is built into Multica and cannot be archived")
+		writeError(w, http.StatusBadRequest, deployment.Text("this agent is built into Multica and cannot be archived"))
 		return
 	}
 

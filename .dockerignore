@@ -50,3 +50,9 @@ coverage
 /.github/
 /deploy/
 /scripts/
+
+# The web build resolves deployment branding.
+!/scripts/
+/scripts/*
+!/scripts/brand/
+/.branding/

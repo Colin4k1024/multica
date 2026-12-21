@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -222,7 +223,7 @@ func NewAPIClient(baseURL, workspaceID, token string) *APIClient {
 		BaseURL:     strings.TrimRight(baseURL, "/"),
 		WorkspaceID: workspaceID,
 		Token:       token,
-		HTTPClient:  &http.Client{Timeout: httpTimeout(), Transport: DefaultTransport()},
+		HTTPClient:  &http.Client{Timeout: httpTimeout(), Transport: deployment.WrapTransport(DefaultTransport(), baseURL)},
 	}
 }
 

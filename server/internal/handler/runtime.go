@@ -23,6 +23,8 @@ import (
 	"github.com/multica-ai/multica/server/pkg/agent"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 type AgentRuntimeResponse struct {
@@ -1022,6 +1024,7 @@ func writeProfileInstanceDeleteRefusal(w http.ResponseWriter, ctx context.Contex
 		// of it before either retirement or automatic cleanup can happen.
 		if rt.Status == "online" {
 			parts = append(parts, "It is still online, so its daemon would register it again. Stop that daemon first.")
+
 		}
 		if blocked {
 			// Name every blocker. Naming only the agents would send a user who
@@ -1047,14 +1050,14 @@ func writeProfileInstanceDeleteRefusal(w http.ResponseWriter, ctx context.Contex
 		parts = append(parts, whenDrained)
 	case cascade:
 		parts = append(parts, fmt.Sprintf(
-			"It is offline with nothing holding it, so a workspace owner or admin can retire it now with %s (without --cascade). Otherwise Multica removes it automatically after %d days offline.",
+			deployment.FormatText("It is offline with nothing holding it, so a workspace owner or admin can retire it now with %s (without --cascade). Otherwise Multica removes it automatically after %d days offline."),
 			retireCmd, ttlDays,
 		))
 	default:
 		// The strict delete saw a blocker that is gone by the time this
 		// guidance re-read the state, for example a task that just finished.
 		parts = append(parts, fmt.Sprintf(
-			"It was busy when Multica checked it and nothing holds it now, so run %s again.",
+			deployment.FormatText("It was busy when Multica checked it and nothing holds it now, so run %s again."),
 			retireCmd,
 		))
 	}

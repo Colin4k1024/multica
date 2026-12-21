@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import {
   hasCompleteAssetSet,
   parseReleaseAssets,
@@ -60,6 +61,7 @@ interface GitHubReleasePayload {
 }
 
 export async function fetchLatestRelease(): Promise<LatestRelease> {
+  if (brand.deployment.independent && (!brand.deployment.features.updates || !brand.deployment.services.cliReleaseApiUrl)) return emptyRelease();
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -81,7 +83,8 @@ export async function fetchLatestRelease(): Promise<LatestRelease> {
     RELEASE_TIMEOUT_MS,
   );
   try {
-    const res = await fetch(GITHUB_RELEASES_URL, {
+    const res = await fetch(brand.deployment.independent ? brand.deployment.services.cliReleaseApiUrl : GITHUB_RELEASES_URL, {
+      redirect: brand.deployment.independent ? "error" : "follow",
       next: { revalidate: REVALIDATE_SECONDS },
       headers,
       signal: controller.signal,

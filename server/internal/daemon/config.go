@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"log/slog"
 	"net/url"
 	"os"
@@ -799,6 +800,9 @@ func isOfficialCloudServer(baseURL string) bool {
 
 // NormalizeServerBaseURL converts a WebSocket or HTTP URL to a base HTTP URL.
 func NormalizeServerBaseURL(raw string) (string, error) {
+	if deployment.Independent() && deployment.IsOfficial(raw) {
+		return "", fmt.Errorf("official server endpoints are disabled for this deployment")
+	}
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return "", fmt.Errorf("invalid MULTICA_SERVER_URL: %w", err)

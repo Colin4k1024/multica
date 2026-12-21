@@ -1,3 +1,4 @@
+import { allowsServiceURL } from "../brand/policy";
 import type { ListWeixinInstallationsResponse, WeixinLogin } from "../types/weixin";
 import type { AccountDeletionPreflight } from "../types/account-deletion";
 import { ListWeixinInstallationsSchema, WeixinLoginSchema, EMPTY_WEIXIN_INSTALLATIONS, INVALID_WEIXIN_LOGIN } from "../weixin/schema";
@@ -1404,6 +1405,7 @@ export class ApiClient {
     path: string,
     init?: ApiRequestInit & { extraHeaders?: Record<string, string> },
   ): Promise<Response> {
+    if (this.baseUrl && !allowsServiceURL(this.baseUrl)) throw new Error("The API endpoint is not allowed for this deployment");
     const rid = createRequestId();
     const start = Date.now();
     const method = init?.method ?? "GET";
@@ -4895,6 +4897,7 @@ export class ApiClient {
     if (opts?.commentId) formData.append("comment_id", opts.commentId);
     if (opts?.chatSessionId) formData.append("chat_session_id", opts.chatSessionId);
 
+    if (this.baseUrl && !allowsServiceURL(this.baseUrl)) throw new Error("The API endpoint is not allowed for this deployment");
     const rid = createRequestId();
     const start = Date.now();
     this.logger.info("→ POST /api/upload-file", { rid });

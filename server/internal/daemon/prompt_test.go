@@ -1,5 +1,7 @@
 package daemon
 
+import "github.com/multica-ai/multica/server/internal/deployment"
+
 import (
 	"encoding/json"
 	"fmt"
@@ -534,7 +536,7 @@ func TestBuildChatPromptChannelAwareness(t *testing.T) {
 			ChatChannelType: "slack",
 			ChatMessage:     "你刚刚和 xxx 聊了什么",
 		})
-		for _, want := range []string{"Slack", "NOT in Multica", "multica chat history", "multica chat thread", "Do NOT narrate"} {
+		for _, want := range []string{"Slack", deployment.Text("NOT in Multica"), "multica chat history", "multica chat thread", "Do NOT narrate"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("slack-backed prompt missing %q\n--- output ---\n%s", want, out)
 			}
@@ -565,7 +567,7 @@ func TestBuildChatPromptChannelAwareness(t *testing.T) {
 		}
 	})
 
-	// A transcript surface must not be told its history is "NOT in Multica" and
+	// A transcript surface must not be told its history is deployment.Text("NOT in Multica") and
 	// then handed a Multica command to read that history. The claim used to be
 	// unconditional, so every Feishu/WeCom/DingTalk prompt carried both halves;
 	// an agent that believes the first one has no reason to run the second.
@@ -585,7 +587,7 @@ func TestBuildChatPromptChannelAwareness(t *testing.T) {
 			if !strings.Contains(out, "multica chat history") {
 				t.Fatalf("transcript surface lost its read-back command\n--- output ---\n%s", out)
 			}
-			if strings.Contains(out, "NOT in Multica") {
+			if strings.Contains(out, deployment.Text("NOT in Multica")) {
 				t.Errorf("transcript surface told its history is NOT in Multica, then told to read it from Multica\n--- output ---\n%s", out)
 			}
 		})

@@ -27,6 +27,8 @@ import (
 
 	"github.com/multica-ai/multica/server/internal/qoderruntime"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 const (
@@ -341,7 +343,7 @@ func (h *Handler) handleGitHubUserIdentityCallback(w http.ResponseWriter, r *htt
 	targetURL := profileGitIdentitySettingsURL(frontend)
 	fail := func(errorCode string) {
 		if desktop {
-			writeDesktopGitHubUserIdentityPage(w, http.StatusBadRequest, "GitHub link failed", "Could not link your GitHub account. Return to Multica and try again. You can close this tab.")
+			writeDesktopGitHubUserIdentityPage(w, http.StatusBadRequest, "GitHub link failed", deployment.Text("Could not link your GitHub account. Return to Multica and try again. You can close this tab."))
 			return
 		}
 		http.Redirect(w, r, targetURL+"&github_error="+url.QueryEscape(errorCode), http.StatusFound)
@@ -390,7 +392,7 @@ func (h *Handler) handleGitHubUserIdentityCallback(w http.ResponseWriter, r *htt
 		return
 	}
 	if desktop {
-		writeDesktopGitHubUserIdentityPage(w, http.StatusOK, "GitHub linked", "Return to Multica to see your updated Git identity. You can close this tab.")
+		writeDesktopGitHubUserIdentityPage(w, http.StatusOK, "GitHub linked", deployment.Text("Return to Multica to see your updated Git identity. You can close this tab."))
 		return
 	}
 	http.Redirect(w, r, targetURL+"&github_linked=1", http.StatusFound)

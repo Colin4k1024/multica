@@ -1,6 +1,7 @@
 import { defineDocs, defineConfig } from "fumadocs-mdx/config";
 import { MARKDOWN_PLACEHOLDERS, markdownElementVisibility } from "./lib/markdown-export";
 import { remarkDropIncludedTitle } from "./lib/remark-included-title";
+import { remarkBrand } from "./lib/remark-brand";
 export const docs = defineDocs({
   dir: "content/docs",
   docs: {
@@ -18,6 +19,6 @@ export const docs = defineDocs({
 export default defineConfig({
   mdxOptions: {
     // Before the preset's heading plugins, so the dropped title stays out of the TOC.
-    remarkPlugins: (plugins) => [remarkDropIncludedTitle, ...plugins],
+    remarkPlugins: (plugins) => [remarkDropIncludedTitle, remarkBrand, ...plugins],
   },
 });

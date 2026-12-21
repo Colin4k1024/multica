@@ -21,6 +21,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/integrations/wecom"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // wecomBodyLimit caps what either WeCom JSON endpoint will read. Both bodies
@@ -229,7 +231,7 @@ func writeWecomInstallError(w http.ResponseWriter, err error, wsUUID, agentUUID 
 			"this bot is connected to an archived agent in this workspace — restore that agent, or disconnect its bot, before connecting it here")
 	case errors.Is(err, wecom.ErrBotOwnedByAnotherWorkspace):
 		writeErrorCode(w, http.StatusConflict, "wecom_bot_owned_by_another_workspace",
-			"this bot is already connected to a different Multica workspace — disconnect it there before connecting it here")
+			deployment.Text("this bot is already connected to a different Multica workspace — disconnect it there before connecting it here"))
 	case errors.Is(err, wecom.ErrInvalidInstallationParams):
 		// Something the admin left out. Their input, their fix. This code means
 		// exactly that and nothing else — the two credential outcomes below get
@@ -392,7 +394,7 @@ func (h *Handler) RedeemWecomBindingToken(w http.ResponseWriter, r *http.Request
 		case errors.Is(err, wecom.ErrBindingTokenInvalid):
 			writeError(w, http.StatusGone, "binding token invalid or expired")
 		case errors.Is(err, wecom.ErrBindingAlreadyAssigned):
-			writeError(w, http.StatusConflict, "this WeCom user is already bound to a different Multica user")
+			writeError(w, http.StatusConflict, deployment.Text("this WeCom user is already bound to a different Multica user"))
 		case errors.Is(err, wecom.ErrBindingNotWorkspaceMember):
 			writeError(w, http.StatusForbidden, "binding refused (are you a workspace member?)")
 		default:

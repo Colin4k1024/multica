@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { buildAiVisitRecord, reportAiVisit, type AiVisitFormat } from "@multica/core/ai-traffic";
 import { LOCALE_COOKIE, type SupportedLocale } from "@multica/core/i18n";
@@ -121,6 +122,11 @@ function recordAiVisit(req: NextRequest, response: NextResponse, event?: NextFet
 // change is the runtime — proxy is forced to nodejs and cannot opt into
 // edge.
 export function proxy(req: NextRequest, event?: NextFetchEvent) {
+  if (brand.deployment.independent && isLandingPath(stripLandingLocale(req.nextUrl.pathname))) {
+    const path = stripLandingLocale(req.nextUrl.pathname);
+    if (path === "/") return NextResponse.redirect(new URL("/login", req.url));
+    return new NextResponse("This public site is not configured for this deployment.", { status: 404 });
+  }
   const { pathname } = req.nextUrl;
   const runtimeDestination = runtimeRewriteDestination(pathname, process.env);
   if (runtimeDestination) {

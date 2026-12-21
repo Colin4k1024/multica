@@ -12,6 +12,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/cloudclient"
 	"github.com/multica-ai/multica/server/internal/entitlement"
 	"github.com/multica-ai/multica/server/internal/util"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Autopilot add-on packs (MUL-9487): a one-time purchase of extra autopilot
@@ -118,7 +120,7 @@ func (h *Handler) proxyCloudAutopilotAddonPurchase(
 	headers http.Header,
 ) {
 	if h.CloudClient == nil || !h.CloudClient.Enabled() {
-		writeFeatureDisabled(w, "cloud_runtime_not_configured", "Multica Cloud is not configured")
+		writeFeatureDisabled(w, "cloud_runtime_not_configured", deployment.Text("Multica Cloud is not configured"))
 		return
 	}
 	resp, err := h.CloudClient.Do(r.Context(), cloudclient.Request{

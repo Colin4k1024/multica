@@ -20,6 +20,8 @@ import (
 	"github.com/multica-ai/multica/server/internal/logger"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Connected Apps v2 (MUL-8516). Team accounts belong to the workspace and are
@@ -1603,7 +1605,7 @@ func (h *Handler) ResumeAfterDecision(ctx context.Context, req db.AppActionReque
 	if err != nil {
 		return err
 	}
-	content := "[Multica] " + strings.TrimSpace(note)
+	content := deployment.Text("[Multica] ") + strings.TrimSpace(note)
 	sent, err := h.TaskService.SendDirectChatMessage(ctx, session, agent, actorID, content, nil, "member", actorID)
 	if err != nil {
 		return err

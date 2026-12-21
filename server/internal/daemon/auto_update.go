@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"os/exec"
 	"strings"
 	"time"
@@ -120,6 +121,9 @@ func (d *Daemon) autoUpdateLoop(ctx context.Context) {
 	}
 
 	pullEnabled := d.cfg.AutoUpdateEnabled
+	if deployment.Independent() && (!deployment.Enabled("updates") || deployment.Service("cliReleaseApiUrl", "MULTICA_RELEASE_API_BASE_URL") == "") {
+		pullEnabled = false
+	}
 	switch {
 	case !pullEnabled:
 		d.logger.Info("auto-update: disabled")

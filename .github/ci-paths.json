@@ -17,7 +17,10 @@
     ".github/workflows/ci.yml",
     ".github/ci-paths.json",
     "scripts/ci-scope.mjs",
-    "scripts/ci-scope.test.mjs"
+    "scripts/ci-scope.test.mjs",
+    "brand.config.json",
+    "branding/**",
+    "scripts/brand/**"
   ],
   "docs": [
     "apps/docs/**",
@@ -48,7 +51,10 @@
     ".github/workflows/ci.yml",
     ".github/ci-paths.json",
     "scripts/ci-scope.mjs",
-    "scripts/ci-scope.test.mjs"
+    "scripts/ci-scope.test.mjs",
+    "brand.config.json",
+    "branding/**",
+    "scripts/brand/**"
   ],
   "backend": [
     "server/**",
@@ -67,7 +73,9 @@
     ".github/workflows/ci.yml",
     ".github/ci-paths.json",
     "scripts/ci-scope.mjs",
-    "scripts/ci-scope.test.mjs"
+    "scripts/ci-scope.test.mjs",
+    "brand.config.json",
+    "scripts/brand/**"
   ],
   "sqlc": [
     "server/pkg/db/queries/**",
@@ -124,7 +132,10 @@
     "docs/assets/logo-*.svg",
     ".github/workflows/mobile-verify.yml",
     ".github/workflows/ci.yml",
-    ".github/ci-paths.json"
+    ".github/ci-paths.json",
+    "brand.config.json",
+    "branding/**",
+    "scripts/brand/**"
   ],
   "scripts": [
     ".goreleaser.yml",
@@ -175,7 +186,10 @@
     ".github/workflows/ci.yml",
     ".github/ci-paths.json",
     "scripts/ci-scope.mjs",
-    "scripts/ci-scope.test.mjs"
+    "scripts/ci-scope.test.mjs",
+    "brand.config.json",
+    "branding/**",
+    "scripts/brand/**"
   ],
   "installer": [
     "scripts/install.sh",

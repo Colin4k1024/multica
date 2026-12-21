@@ -7,6 +7,7 @@
 package analytics
 
 import (
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"log/slog"
 	"os"
 	"strings"
@@ -65,6 +66,9 @@ type Client interface {
 //   - ANALYTICS_DISABLED: set to "true"/"1" to force a no-op client even
 //     when POSTHOG_API_KEY is set (useful for CI and self-hosted opt-out).
 func NewFromEnv() Client {
+	if deployment.Independent() && (!deployment.Enabled("analytics") || deployment.Service("analyticsUrl", "POSTHOG_HOST") == "") {
+		return NoopClient{}
+	}
 	if isDisabled() {
 		slog.Info("analytics disabled via ANALYTICS_DISABLED")
 		return NoopClient{}
@@ -74,7 +78,7 @@ func NewFromEnv() Client {
 		slog.Info("analytics: POSTHOG_API_KEY not set, using noop client")
 		return NoopClient{}
 	}
-	host := os.Getenv("POSTHOG_HOST")
+	host := deployment.Service("analyticsUrl", "POSTHOG_HOST")
 	if host == "" {
 		host = "https://us.i.posthog.com"
 	}

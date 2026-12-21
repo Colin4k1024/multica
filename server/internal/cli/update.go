@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"net/http"
 	"net/url"
@@ -42,6 +43,12 @@ const releaseDownloadBaseURLEnv = "MULTICA_RELEASE_DOWNLOAD_BASE_URL"
 const DefaultUpdateDownloadTimeout = 120 * time.Second
 
 func releaseAPIBaseURL() string {
+	if deployment.Independent() {
+		if !deployment.Enabled("updates") {
+			return ""
+		}
+		return deployment.Service("cliReleaseApiUrl", releaseAPIBaseURLEnv)
+	}
 	if value := strings.TrimRight(strings.TrimSpace(os.Getenv(releaseAPIBaseURLEnv)), "/"); value != "" {
 		return value
 	}
@@ -49,7 +56,7 @@ func releaseAPIBaseURL() string {
 }
 
 func releaseDownloadBaseURL() string {
-	return strings.TrimRight(strings.TrimSpace(os.Getenv(releaseDownloadBaseURLEnv)), "/")
+	return deployment.Service("cliReleaseDownloadUrl", releaseDownloadBaseURLEnv)
 }
 
 func releaseAssetDownloadURL(assetName, targetVersion, fallback string) string {
@@ -253,7 +260,7 @@ func verifyAssetSHA256(data []byte, expectedHex, assetName string) error {
 }
 
 func fetchReleaseByTag(tag string) (*GitHubRelease, error) {
-	client := &http.Client{Timeout: 10 * time.Second, Transport: DefaultTransport()}
+	client := &http.Client{Timeout: 10 * time.Second, Transport: deployment.WrapTransport(DefaultTransport(), releaseAPIBaseURL(), releaseDownloadBaseURL())}
 	req, err := http.NewRequest(http.MethodGet, releaseAPIBaseURL()+"/repos/multica-ai/multica/releases/tags/"+url.PathEscape(tag), nil)
 	if err != nil {
 		return nil, err
@@ -279,7 +286,7 @@ func fetchReleaseByTag(tag string) (*GitHubRelease, error) {
 
 // FetchLatestRelease fetches the latest release tag from the multica GitHub repo.
 func FetchLatestRelease() (*GitHubRelease, error) {
-	client := &http.Client{Timeout: 10 * time.Second, Transport: DefaultTransport()}
+	client := &http.Client{Timeout: 10 * time.Second, Transport: deployment.WrapTransport(DefaultTransport(), releaseAPIBaseURL(), releaseDownloadBaseURL())}
 	req, err := http.NewRequest(http.MethodGet, releaseAPIBaseURL()+"/repos/multica-ai/multica/releases/latest", nil)
 	if err != nil {
 		return nil, err
@@ -369,7 +376,7 @@ func updateDownloadTimeoutOrDefault(timeout time.Duration) time.Duration {
 // archive (single-digit MB). The checksum verification path requires buffered
 // bytes so streaming would just push the buffer into the caller anyway.
 func fetchURLBytes(url string, timeout time.Duration) ([]byte, error) {
-	client := &http.Client{Timeout: updateDownloadTimeoutOrDefault(timeout), Transport: DefaultTransport()}
+	client := &http.Client{Timeout: updateDownloadTimeoutOrDefault(timeout), Transport: deployment.WrapTransport(DefaultTransport(), releaseAPIBaseURL(), releaseDownloadBaseURL())}
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, err

@@ -93,3 +93,11 @@ perf-report/
 venv/
 # The production example is a tracked template; `.env*` above would hide it.
 !apps/mobile/.env.production.example
+
+# Generated deployment branding (upstream artwork remains untouched).
+/.branding/
+/apps/web/public/brand/
+/apps/docs/public/brand/
+/apps/mobile/assets/brand/
+
+!.env.independent.example

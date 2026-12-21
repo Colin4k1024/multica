@@ -18,6 +18,10 @@ beforeEach(() => {
   voiceMarker = join(root, "voice-args.jsonl");
   mkdirSync(scripts, { recursive: true });
   mkdirSync(bin);
+  mkdirSync(join(root, "scripts", "brand"), { recursive: true });
+  copyFileSync(fileURLToPath(new URL("../../../scripts/brand/configure.mjs", import.meta.url)), join(root, "scripts", "brand", "configure.mjs"));
+  copyFileSync(fileURLToPath(new URL("../../../scripts/brand/deployment.mjs", import.meta.url)), join(root, "scripts", "brand", "deployment.mjs"));
+  writeFileSync(join(root, "brand.config.json"), JSON.stringify({ name: "Multica" }));
   writeFileSync(marker, "");
   writeFileSync(voiceMarker, "");
   for (const script of ["bundle-cli.mjs", "package.mjs"]) {

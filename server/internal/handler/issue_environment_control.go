@@ -21,6 +21,8 @@ import (
 	"github.com/multica-ai/multica/server/pkg/dbid"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 	"github.com/multica-ai/multica/server/pkg/redact"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // Environment commands let a member stop, restart, start or read the log of
@@ -257,7 +259,7 @@ func (h *Handler) commandIssueEnvironment(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusConflict, "only environments the repository declares can be restarted or have a log")
 		return
 	case !env.Controllable:
-		writeError(w, http.StatusConflict, "update Multica on this machine to control its environments from the sidebar")
+		writeError(w, http.StatusConflict, deployment.Text("update Multica on this machine to control its environments from the sidebar"))
 		return
 	}
 	rt, ok := h.environmentRuntime(w, r, issue, env.RuntimeID, control)

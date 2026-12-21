@@ -1,3 +1,4 @@
+import { allowsDeploymentURL } from "../shared/deployment-policy";
 import { shell, type BrowserWindow } from "electron";
 
 // True when the URL parses and uses http/https — the only schemes we let
@@ -12,7 +13,7 @@ export function isSafeExternalHttpUrl(url: string): boolean {
 // to `shell.openExternal` elsewhere in the main process are banned by the
 // no-restricted-syntax rule in apps/desktop/eslint.config.mjs.
 export function openExternalSafely(url: string): Promise<void> | void {
-  if (getHttpProtocol(url) === null) {
+  if (getHttpProtocol(url) === null || !allowsDeploymentURL(url)) {
     console.warn(`[security] blocked openExternal: ${describeScheme(url)}`);
     return;
   }
@@ -25,7 +26,7 @@ export function openExternalSafely(url: string): Promise<void> | void {
 // the no-restricted-syntax rule in apps/desktop/eslint.config.mjs.
 // Reuses the same http/https allowlist as openExternalSafely.
 export function downloadURLSafely(win: BrowserWindow, url: string): void {
-  if (getHttpProtocol(url) === null) {
+  if (getHttpProtocol(url) === null || !allowsDeploymentURL(url)) {
     console.warn(`[security] blocked downloadURL: ${describeScheme(url)}`);
     return;
   }

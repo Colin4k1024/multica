@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"net/http"
 	"net/url"
 	"os"
@@ -183,6 +184,17 @@ func (h *Handler) GetConfig(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if deployment.Independent() {
+		if !deployment.Enabled("googleLogin") {
+			config.GoogleClientID = ""
+		}
+		if !deployment.Enabled("analytics") || deployment.Service("analyticsUrl", "POSTHOG_HOST") == "" {
+			config.PosthogKey = ""
+			config.PosthogHost = ""
+		} else {
+			config.PosthogHost = deployment.Service("analyticsUrl", "POSTHOG_HOST")
+		}
+	}
 	writeJSON(w, http.StatusOK, config)
 }
 

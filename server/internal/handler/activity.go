@@ -56,14 +56,14 @@ type TimelineEntry struct {
 	ActorSource      *string              `json:"actor_source,omitempty"`
 	ActorSourceLabel *string              `json:"actor_source_label,omitempty"`
 	Reactions        []ReactionResponse   `json:"reactions,omitempty"`
-	Attachments    []AttachmentResponse `json:"attachments,omitempty"`
-	ResolvedAt     *string              `json:"resolved_at,omitempty"`
-	ResolvedByType *string              `json:"resolved_by_type,omitempty"`
-	ResolvedByID   *string              `json:"resolved_by_id,omitempty"`
-	PinnedAt       *string              `json:"pinned_at,omitempty"`
-	PinnedByType   *string              `json:"pinned_by_type,omitempty"`
-	PinnedByID     *string              `json:"pinned_by_id,omitempty"`
-	SourceTaskID   *string              `json:"source_task_id,omitempty"`
+	Attachments      []AttachmentResponse `json:"attachments,omitempty"`
+	ResolvedAt       *string              `json:"resolved_at,omitempty"`
+	ResolvedByType   *string              `json:"resolved_by_type,omitempty"`
+	ResolvedByID     *string              `json:"resolved_by_id,omitempty"`
+	PinnedAt         *string              `json:"pinned_at,omitempty"`
+	PinnedByType     *string              `json:"pinned_by_type,omitempty"`
+	PinnedByID       *string              `json:"pinned_by_id,omitempty"`
+	SourceTaskID     *string              `json:"source_task_id,omitempty"`
 	// Set only on a tombstone: a comment deleted while it still had replies.
 	DeletedAt *string `json:"deleted_at,omitempty"`
 	// Supplements lists every running turn this comment steered; the single
@@ -350,11 +350,11 @@ func (h *Handler) commentsToEntries(r *http.Request, comments []db.Comment) []Ti
 		updatedAt := timestampToString(c.UpdatedAt)
 		cid := uuidToString(c.ID)
 		out[i] = TimelineEntry{
-			Type:           "comment",
-			ID:             cid,
-			ActorType:      c.AuthorType,
-			ActorID:        uuidToString(c.AuthorID),
-			Content:        &content,
+			Type:             "comment",
+			ID:               cid,
+			ActorType:        c.AuthorType,
+			ActorID:          uuidToString(c.AuthorID),
+			Content:          &content,
 			CommentType:      &commentType,
 			QuickActionID:    uuidToPtr(c.QuickActionID),
 			Question:                jsonOrNil(c.Question),
@@ -364,19 +364,19 @@ func (h *Handler) commentsToEntries(r *http.Request, comments []db.Comment) []Ti
 			ActorSource:      textToPtr(c.ActorSource),
 			ActorSourceLabel: textToPtr(c.ActorSourceLabel),
 			ParentID:         uuidToPtr(c.ParentID),
-			CreatedAt:      timestampToString(c.CreatedAt),
-			UpdatedAt:      &updatedAt,
-			Revision:       c.Revision,
-			Reactions:      reactions[cid],
-			Attachments:    attachments[cid],
-			ResolvedAt:     timestampToPtr(c.ResolvedAt),
-			ResolvedByType: textToPtr(c.ResolvedByType),
-			ResolvedByID:   uuidToPtr(c.ResolvedByID),
-			PinnedAt:       timestampToPtr(c.PinnedAt),
-			PinnedByType:   textToPtr(c.PinnedByType),
-			PinnedByID:     uuidToPtr(c.PinnedByID),
-			SourceTaskID:   uuidToPtr(c.SourceTaskID),
-			DeletedAt:      timestampToPtr(c.DeletedAt),
+			CreatedAt:        timestampToString(c.CreatedAt),
+			UpdatedAt:        &updatedAt,
+			Revision:         c.Revision,
+			Reactions:        reactions[cid],
+			Attachments:      attachments[cid],
+			ResolvedAt:       timestampToPtr(c.ResolvedAt),
+			ResolvedByType:   textToPtr(c.ResolvedByType),
+			ResolvedByID:     uuidToPtr(c.ResolvedByID),
+			PinnedAt:         timestampToPtr(c.PinnedAt),
+			PinnedByType:     textToPtr(c.PinnedByType),
+			PinnedByID:       uuidToPtr(c.PinnedByID),
+			SourceTaskID:     uuidToPtr(c.SourceTaskID),
+			DeletedAt:        timestampToPtr(c.DeletedAt),
 		}
 		if receipts := supplements[cid]; len(receipts) > 0 {
 			out[i].Supplements = receipts

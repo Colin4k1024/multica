@@ -1,3 +1,6 @@
+import { brand } from "@/lib/brand.generated";
+import { Text } from "react-native";
+import { Image } from "expo-image";
 /**
  * Multica wordmark. Vector copy of WORDMARK in packages/ui/lib/multica-brand.ts
  * (mobile does not depend on @multica/ui), written by `node scripts/brand/sync.mjs`;
@@ -39,6 +42,10 @@ export function MulticaLogo({ size = 24, color }: MulticaLogoProps) {
   const resolvedColor =
     color ?? (isDarkColorScheme ? THEME.dark.foreground : THEME.light.foreground);
 
+  if (brand.custom) {
+    if (brand.wordmark) return <Image source={{ uri: brand.wordmark }} style={{ height: size, width: size * brand.wordmarkAspectRatio }} contentFit="contain" accessibilityLabel={brand.name} />;
+    return <Text accessibilityLabel={brand.name} style={{ color: resolvedColor, fontSize: size }} numberOfLines={1}>{brand.name}</Text>;
+  }
   return (
     <Svg
       width={(size * VIEW_BOX.w) / VIEW_BOX.h}

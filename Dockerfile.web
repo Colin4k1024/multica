@@ -44,6 +44,9 @@ COPY --from=deps /app ./
 
 # Copy source
 COPY package.json turbo.json pnpm-workspace.yaml ./
+COPY brand.config.json ./
+COPY branding/ branding/
+COPY scripts/brand/ scripts/brand/
 COPY apps/web/ apps/web/
 COPY packages/ packages/
 

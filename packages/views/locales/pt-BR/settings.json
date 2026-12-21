@@ -457,7 +457,7 @@
         "description": "Abrir ou fechar a janela de chat flutuante. Ao abrir, o foco vai para o campo de mensagem."
       },
       "newChat": {
-        "label": "Perguntar ao Multica",
+        "label": "Perguntar ao {{brandName}}",
         "description": "Iniciar um novo chat na janela de chat flutuante."
       },
       "findInIssue": {
@@ -654,7 +654,7 @@
   "chat": {
     "floating_label": "Janela de chat flutuante",
     "floating_hint": "Mostrar o botão de chat flutuante em todas as páginas.",
-    "ask_agent_label": "Agente do Perguntar ao Multica",
+    "ask_agent_label": "Agente do Perguntar ao {{brandName}}",
     "ask_agent_hint": "O agente usado ao iniciar um novo chat pela barra inferior neste espaço de trabalho.",
     "ask_agent_last_used": "Último usado"
   },
@@ -732,7 +732,7 @@
       "channels": "Mensageria",
       "workflows": "Fluxos de trabalho",
       "voice_input": "Entrada de voz",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "{{brandName}} MCP"
     },
     "groups": {
       "personal": "Pessoal",
@@ -987,10 +987,10 @@
         "blocker": {
           "sole_owner": "Você é o único proprietário de {{workspace}}, que tem outros membros. Torne outro membro proprietário ou exclua o espaço de trabalho.",
           "billing_payer": "Você paga a assinatura de {{workspace}}, que ainda é renovada. Cancele-a primeiro.",
-          "billing_payer_unavailable": "Você paga a assinatura de um espaço de trabalho que não consegue mais abrir. Envie o ID dele para support@multica.ai para cancelar a assinatura.",
+          "billing_payer_unavailable": "Você paga a assinatura de um espaço de trabalho que não consegue mais abrir. Envie o ID dele para {{supportContact}} para cancelar a assinatura.",
           "workspace_id": "ID do espaço de trabalho",
           "subscription_active": "{{workspace}} seria excluído com sua conta, mas a assinatura dele ainda é renovada. Cancele a assinatura primeiro.",
-          "billing_check_failed": "Não foi possível verificar se alguma das suas assinaturas de espaço de trabalho ainda é renovada, e sua conta não pode ser excluída enquanto alguma for. Cancele as que ainda são renovadas em Configurações → Faturamento do espaço de trabalho (as que já têm o cancelamento agendado podem ficar como estão) e verifique novamente. Se a verificação continuar falhando, envie um e-mail para support@multica.ai.",
+          "billing_check_failed": "Não foi possível verificar se alguma das suas assinaturas de espaço de trabalho ainda é renovada, e sua conta não pode ser excluída enquanto alguma for. Cancele as que ainda são renovadas em Configurações → Faturamento do espaço de trabalho (as que já têm o cancelamento agendado podem ficar como estão) e verifique novamente. Se a verificação continuar falhando, envie um e-mail para {{supportContact}}.",
           "check_again": "Verificar novamente",
           "unknown": "Algo está impedindo a exclusão. Tente novamente mais tarde.",
           "open_members": "Membros",
@@ -1046,7 +1046,8 @@
       "git_name_hint": "Nome exibido na linha Co-authored-by.",
       "git_name_placeholder": "Seu nome",
       "git_email_label": "E-mail de commit Git",
-      "git_email_hint": "Use um e-mail vinculado ao seu provedor Git. Seu e-mail de login no Multica nunca é usado automaticamente.",
+      "git_email_hint": "Use um e-mail vinculado ao seu provedor Git. Seu e-mail de login no {{brandName}} nunca é usado automaticamente.",
+
       "git_email_placeholder": "you@example.com",
       "preview_label": "Prévia da assinatura",
       "toast_connected": "Identidade do GitHub vinculada",
@@ -1151,7 +1152,7 @@
     },
     "system": {
       "title": "Notificações do sistema",
-      "label": "Mostrar notificações do sistema quando o Multica estiver em segundo plano"
+      "label": "Mostrar notificações do sistema quando o {{brandName}} estiver em segundo plano"
     },
     "browser": {
       "label": "Notificações do navegador",
@@ -1299,13 +1300,13 @@
     "add_account": "Adicionar conta ou organização",
     "disconnect_account": "Desconectar {{login}}",
     "errors": {
-      "missing_authorization": "O GitHub não retornou autorização do usuário. Tente conectar novamente e conclua a autorização. Se o problema se repetir em uma instalação existente, peça ajuda ao operador do Multica.",
+      "missing_authorization": "O GitHub não retornou autorização do usuário. Tente conectar novamente e conclua a autorização. Se o problema se repetir em uma instalação existente, peça ajuda ao operador do {{brandName}}.",
       "installation_not_authorized": "Use a conta proprietária do GitHub para uma instalação pessoal ou uma conta com acesso de administrador a todos os repositórios autorizados para uma organização. Selecione pelo menos um repositório.",
       "invalid_state": "Esta solicitação de conexão do GitHub expirou ou é inválida. Inicie a conexão novamente em Configurações → Código.",
       "incomplete_callback": "O GitHub retornou uma resposta de conexão incompleta. Inicie a conexão novamente em Configurações → Código.",
       "bad_workspace": "Não foi possível encontrar o espaço de trabalho desta conexão. Abra o espaço de trabalho desejado e tente novamente em Configurações → Código.",
-      "verification_failed": "Não foi possível verificar o acesso à sua instalação do GitHub. Tente conectar novamente; se o erro se repetir, peça ao operador do Multica para verificar a configuração do GitHub App.",
-      "persist_failed": "Não foi possível salvar a conexão do GitHub. Tente novamente em Configurações → Código; se o erro se repetir, entre em contato com o operador do Multica."
+      "verification_failed": "Não foi possível verificar o acesso à sua instalação do GitHub. Tente conectar novamente; se o erro se repetir, peça ao operador do {{brandName}} para verificar a configuração do GitHub App.",
+      "persist_failed": "Não foi possível salvar a conexão do GitHub. Tente novamente em Configurações → Código; se o erro se repetir, entre em contato com o operador do {{brandName}}."
     },
     "feature_co_author_bot_description": "No modo Bot gerenciado, o agente é o autor principal do commit e adiciona quem acionou em Co-authored-by (omitido sem vínculo ou em execuções autônomas)."
   },
@@ -1379,7 +1380,7 @@
     "install_error_expired": "O código QR expirou antes da autorização. Escaneie novamente.",
     "install_error_access_denied": "Instalação cancelada no Lark.",
     "install_error_protocol": "O Lark recusou a instalação — tente novamente.",
-    "install_error_bot_info": "Autorizado, mas o Multica não conseguiu obter a identidade do bot. Tente novamente.",
+    "install_error_bot_info": "Autorizado, mas o {{brandName}} não conseguiu obter a identidade do bot. Tente novamente.",
     "install_error_conflict": "Não foi possível salvar a instalação. Outro bot já pode estar vinculado a este agente.",
     "install_error_installer_bind": "O bot foi instalado, mas não foi possível vincular sua identidade do Lark. Tente novamente ou entre em contato com o suporte.",
     "install_error_session_lost": "A sessão de instalação expirou ou foi perdida. Escaneie novamente para recomeçar.",
@@ -1424,7 +1425,7 @@
     "group_mentions_other": "{{count}} menções",
     "group_forget": "Esquecer",
     "group_forget_title": "Esquecer este grupo?",
-    "group_forget_description": "Remove este grupo da lista do Multica sem excluir nenhuma mensagem no DingTalk.",
+    "group_forget_description": "Remove este grupo da lista do {{brandName}} sem excluir nenhuma mensagem no DingTalk.",
     "group_forget_cancel": "Cancelar",
     "group_forget_confirm": "Esquecer grupo",
     "group_forget_success": "Grupo removido da lista",
@@ -1481,7 +1482,7 @@
     "byo_secret_label": "Segredo de conexão persistente",
     "byo_secret_placeholder": "Cole o segredo exibido uma única vez no console",
     "byo_bot_name_label": "Nome do bot no chat (opcional)",
-    "byo_bot_name_placeholder": "ex.: Multica Bot",
+    "byo_bot_name_placeholder": "ex.: {{brandName}} Bot",
     "byo_bot_name_hint": "Necessário apenas se o nome tiver espaço, para que o bot diferencie a própria @menção do comando digitado após ela. Para alterá-lo depois — inclusive após renomear o bot no console do WeCom — desconecte este bot e conecte-o novamente.",
     "byo_submit": "Conectar",
     "byo_submitting": "Conectando...",
@@ -1489,7 +1490,7 @@
     "byo_success_toast": "Bot do WeCom conectado",
     "byo_conflict_same_workspace": "Este bot já está conectado a outro agente neste espaço de trabalho. Desconecte-o lá primeiro e depois conecte-o aqui.",
     "byo_conflict_archived_agent": "Este bot está conectado a um agente arquivado neste espaço de trabalho. Restaure esse agente ou desconecte o bot antes de conectá-lo aqui.",
-    "byo_conflict_other_workspace": "Este bot já está conectado a outro espaço de trabalho do Multica. Desconecte-o lá antes de conectá-lo aqui.",
+    "byo_conflict_other_workspace": "Este bot já está conectado a outro espaço de trabalho do {{brandName}}. Desconecte-o lá antes de conectá-lo aqui.",
     "byo_rejected": "Não foi possível conectar o bot. Verifique o ID do bot e o segredo no console administrativo do WeCom e confirme que é um bot inteligente com conexão persistente ativada.",
     "byo_credentials_rejected": "O WeCom recusou este ID do bot e segredo. Verifique ambos no console administrativo do WeCom e confirme que é um bot inteligente com conexão persistente ativada.",
     "byo_credentials_unverifiable": "Não foi possível acessar o WeCom para verificar este bot. Suas credenciais não foram alteradas — tente novamente em instantes.",
@@ -1528,7 +1529,7 @@
     "disconnect": "Desconectar",
     "disconnecting": "Desconectando...",
     "disconnect_confirm_title": "Desconectar este bot do Telegram?",
-    "disconnect_confirm_description": "O bot deixará de receber mensagens do Telegram neste espaço de trabalho. O histórico de chat no Multica é mantido; você poderá reconectar depois pelo mesmo agente.",
+    "disconnect_confirm_description": "O bot deixará de receber mensagens do Telegram neste espaço de trabalho. O histórico de chat no {{brandName}} é mantido; você poderá reconectar depois pelo mesmo agente.",
     "disconnect_confirm_cancel": "Cancelar",
     "toast_disconnected": "Bot do Telegram desconectado",
     "toast_disconnect_failed": "Falha ao desconectar",
@@ -1723,8 +1724,8 @@
     },
     "storage": {
       "title": "Armazenamento",
-      "description": "Multica automatically clears completed task caches and idle workspaces.",
-      "description_with_quota": "Multica automatically clears completed task caches and frees idle workspaces above {{quota}}.",
+      "description": "{{brandName}} automatically clears completed task caches and idle workspaces.",
+      "description_with_quota": "{{brandName}} automatically clears completed task caches and frees idle workspaces above {{quota}}.",
       "refresh": "Atualizar",
       "used_label": "used",
       "reclaimable_summary": "{{size}} can be safely freed without affecting active tasks or uncommitted changes.",
@@ -1992,7 +1993,7 @@
     "title": "Formas de fornecer ferramentas aos agentes",
     "current": "Esta página",
     "mcp": "Adicionados por administradores e compartilhados no espaço de trabalho, depois atribuídos por agente.",
-    "apps": "Contas da equipe ou pessoais conectadas pelo Multica e adicionadas a cada agente.",
+    "apps": "Contas da equipe ou pessoais conectadas pelo {{brandName}} e adicionadas a cada agente.",
     "plugins": "Pacotes instalados que podem adicionar ferramentas, hooks agendados e armazenamento, cada um com suas próprias permissões."
   },
   "weixin": {
@@ -2357,7 +2358,7 @@
       "step_create_app": "Criar app",
       "step_authorize": "Autorizar",
       "scan_create_hint": "Escaneie com o Feishu / Lark para criar o app",
-      "cross_brand_hint": "Ao escanear com uma conta do Lark ou do Feishu, o Multica seleciona automaticamente a região correspondente.",
+      "cross_brand_hint": "Ao escanear com uma conta do Lark ou do Feishu, o {{brandName}} seleciona automaticamente a região correspondente.",
       "open_in_browser": "Abrir página de confirmação no navegador",
       "waiting_scan": "Aguardando confirmação da leitura...",
       "qr_expired": "O QR code expirou ou a autorização foi cancelada. Atualize para tentar novamente.",
@@ -2368,13 +2369,13 @@
       "selected_domains": "Domínios selecionados ({{count}})",
       "incremental_scopes_badge": "escopos extras",
       "scan_auth_hint": "Escaneie para aprovar o acesso",
-      "token_managed_note": "Os tokens são criptografados no servidor do Multica e renovados automaticamente. Você pode adicionar domínios depois.",
+      "token_managed_note": "Os tokens são criptografados no servidor do {{brandName}} e renovados automaticamente. Você pode adicionar domínios depois.",
       "auto_resume_note": "Agentes em espera retomam automaticamente após a conexão.",
       "manage_scopes": "Gerenciar domínios",
       "granted_domains_summary": "{{count}} domínios autorizados",
       "team_coming_soon_badge": "Em breve",
       "team_coming_soon_hint": "Por enquanto, o Feishu / Lark só aceita contas pessoais.",
-      "capabilities_note": "Os recursos seguem os limites dos escopos concedidos no Feishu / Lark e das regras do proxy do Multica. Você pode enviar e baixar arquivos locais diretamente no espaço de trabalho da tarefa. Assinaturas contínuas de eventos e comandos locais de configuração ficam desativados.",
+      "capabilities_note": "Os recursos seguem os limites dos escopos concedidos no Feishu / Lark e das regras do proxy do {{brandName}}. Você pode enviar e baixar arquivos locais diretamente no espaço de trabalho da tarefa. Assinaturas contínuas de eventos e comandos locais de configuração ficam desativados.",
       "grant_scopes_cta": "Conceder permissões",
       "domains": {
         "docs": "Docs",
@@ -2579,7 +2580,7 @@
     "disconnect": "Desconectar",
     "disconnect_dialog": {
       "title": "Desconectar cliente?",
-      "description": "{{name}} perderá imediatamente o acesso ao Multica MCP.",
+      "description": "{{name}} perderá imediatamente o acesso ao {{brandName}} MCP.",
       "cancel": "Cancelar",
       "confirm": "Desconectar"
     },
@@ -2590,7 +2591,7 @@
     "connect_description": "Conecte via MCP OAuth 2.1 padrão — autorize no navegador no primeiro uso, sem copiar chaves estáticas.",
     "oauth_badge": "OAuth 2.1 · Sem chave",
     "oauth_hint": {
-      "claude": "Execute /mcp após adicionar — seu navegador abrirá o Multica para autorizar.",
+      "claude": "Execute /mcp após adicionar — seu navegador abrirá o {{brandName}} para autorizar.",
       "codex": "Cole em ~/.codex/config.toml e autorize no navegador quando solicitado.",
       "cursor": "Clique em Adicionar ao Cursor ou cole em mcp.json e autorize no navegador.",
       "claude_ai": "Cole esta URL em Claude.ai → Settings → Connectors → Add custom connector.",

@@ -2,6 +2,8 @@ package handler
 
 import (
 	"net/http"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // humanActorOnlyMessage is what an agent relays to its user when it hits a
@@ -19,7 +21,7 @@ const humanActorOnlyMessage = "only a person signed in to Multica can do this, n
 func RequireHumanActor(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if isMachineCredentialActor(r) {
-			writeError(w, http.StatusForbidden, humanActorOnlyMessage)
+			writeError(w, http.StatusForbidden, deployment.Text(humanActorOnlyMessage))
 			return
 		}
 		next.ServeHTTP(w, r)

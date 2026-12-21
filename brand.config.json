@@ -1,0 +1,14 @@
+{
+  "name": "沧溟",
+  "deployment": {
+    "mode": "independent",
+    "services": {},
+    "features": {}
+  },
+  "identity": {
+    "desktopAppId": "com.cangming.desktop",
+    "urlScheme": "cangming",
+    "mobileBundleId": "com.cangming.mobile",
+    "mobileSlug": "cangming-mobile"
+  }
+}

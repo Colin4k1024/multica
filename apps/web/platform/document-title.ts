@@ -1,3 +1,5 @@
+import { brand } from "@multica/core/brand";
+
 /**
  * The browser tab title contract for the web app.
  *
@@ -13,10 +15,10 @@
  */
 
 /** Root fallback — the title of a page that has nothing more specific to say. */
-export const SITE_TITLE = "Multica — The Team Workspace for Coding Agents";
+export const SITE_TITLE = brand.custom ? brand.name : "Multica — The Team Workspace for Coding Agents";
 
 /** Appended to every page-specific title. */
-export const TITLE_SUFFIX = " | Multica";
+export const TITLE_SUFFIX = ` | ${brand.name}`;
 
 /** Next.js `metadata.title.template`; see apps/web/app/layout.tsx. */
 export const TITLE_TEMPLATE = `%s${TITLE_SUFFIX}`;

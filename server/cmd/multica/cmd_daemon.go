@@ -24,6 +24,7 @@ import (
 
 	"github.com/multica-ai/multica/server/internal/cli"
 	"github.com/multica-ai/multica/server/internal/daemon"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	logger_pkg "github.com/multica-ai/multica/server/internal/logger"
 	"github.com/multica-ai/multica/server/internal/selfexec"
 	"github.com/multica-ai/multica/server/internal/util"
@@ -42,7 +43,7 @@ var daemonStartCmd = &cobra.Command{
 	Long: "Start the daemon process that polls for runs and executes them using local agent CLIs (Claude, Codex).\n" +
 		"Runs in the background by default. Use --foreground to run in the current terminal.\n" +
 		"Boot autostart is opt-in: when this profile's daemon has none, a hint points at " +
-		"'multica daemon autostart enable'; an existing Multica-created entry is refreshed in place.",
+		deployment.Text("'multica daemon autostart enable'; an existing Multica-created entry is refreshed in place."),
 	RunE: runDaemonStart,
 }
 
@@ -856,7 +857,7 @@ func daemonStartupFailureError(logs daemonStartupLogs, waitErr error, profile, s
 		strings.Contains(joined, "no such host") ||
 		strings.Contains(joined, "i/o timeout") ||
 		strings.Contains(joined, "network is unreachable"):
-		target := "the Multica server"
+		target := deployment.Text("the Multica server")
 		if serverURL != "" {
 			target += " at " + serverURL
 		}
@@ -1429,7 +1430,7 @@ func checkRestartLogin(ctx context.Context, cmd *cobra.Command, profile, server,
 			}
 			return fmt.Errorf("refusing to restart: preflight check against %s failed (%w); the running daemon was left untouched", baseURL, err)
 		}
-		return fmt.Errorf("refusing to restart: cannot reach the Multica server at %s (%w); the running daemon was left untouched.\nMake sure the server is running and reachable, then rerun 'multica daemon restart'", baseURL, err)
+		return fmt.Errorf(deployment.FormatText("refusing to restart: cannot reach the Multica server at %s (%w); the running daemon was left untouched.\nMake sure the server is running and reachable, then rerun 'multica daemon restart'"), baseURL, err)
 	}
 	if owner != "" && me.ID != owner {
 		return errors.New("restart account changed")
@@ -1714,7 +1715,7 @@ func daemonStatusHealthPort(cmd *cobra.Command) (int, error) {
 // newer daemon naming a manager this CLI predates is still worth showing.
 func describeDaemonManager(launchedBy string) string {
 	if launchedBy == "desktop" {
-		return "Multica Desktop app (start and stop it from the app)"
+		return deployment.Text("Multica Desktop app (start and stop it from the app)")
 	}
 	return launchedBy
 }

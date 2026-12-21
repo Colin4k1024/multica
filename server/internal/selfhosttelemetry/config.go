@@ -1,13 +1,13 @@
 package selfhosttelemetry
 
 import (
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"log/slog"
 	"strings"
 )
 
-// Config is read once during API server startup. Endpoint selection is
-// deliberately absent: self-host telemetry can only be sent to Multica's
-// first-party collector compiled into the client.
+// Config is read once during API server startup. Independent deployments
+// require both an explicit telemetry feature switch and an own collector URL.
 type Config struct {
 	Enabled bool
 }
@@ -16,6 +16,9 @@ type Config struct {
 // the self-hosted server. Only 1 and true (case-insensitive), after trimming,
 // disable telemetry; every other value preserves the default-on behavior.
 func ConfigFromDoNotTrack(raw string) Config {
+	if deployment.Independent() && (!deployment.Enabled("telemetry") || deployment.Service("telemetryUrl", "MULTICA_TELEMETRY_URL") == "") {
+		return Config{Enabled: false}
+	}
 	raw = strings.TrimSpace(raw)
 	disabled := raw == "1" || strings.EqualFold(raw, "true")
 	return Config{Enabled: !disabled}

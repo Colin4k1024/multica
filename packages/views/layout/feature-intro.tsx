@@ -1,4 +1,5 @@
 "use client";
+import { brand } from "@multica/core/brand";
 
 import {
   useId,
@@ -28,7 +29,7 @@ export type FeatureDocsSlug =
   | "workspace-docs";
 
 export function featureDocsHref(slug: FeatureDocsSlug, language?: string): string {
-  return `https://multica.ai/docs${docsLocalePrefix(language)}/${slug}`;
+  return brand.links.docs ? `${brand.links.docs}${docsLocalePrefix(language)}/${slug}` : "";
 }
 
 interface FeatureIntroProps {
@@ -103,7 +104,7 @@ export function FeatureIntro({
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {action}
-              {secondaryAction ?? (
+              {secondaryAction ?? (brand.links.docs && (
                 <a
                   href={featureDocsHref(docs, locale)}
                   target="_blank"
@@ -113,7 +114,7 @@ export function FeatureIntro({
                   <BookOpen aria-hidden="true" />
                   {t(($) => $.feature_intro.read_docs)}
                 </a>
-              )}
+              ))}
             </div>
             {footer && <div className="mt-6 w-full">{footer}</div>}
           </div>

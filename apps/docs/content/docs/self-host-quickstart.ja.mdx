@@ -497,3 +497,9 @@ Helm には独自のアップグレード経路があります。values ファ�
 - [環境変数](/environment-variables) — サーバー設定の完全なリファレンス。
 - [Self-hosting guide](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) — Kubernetes、アップグレード、手動デプロイ。
 - [デスクトップアプリ](/desktop-app) — デスクトップアプリをセルフホストのサービスに接続する。
+
+## アプリのブランドを変更する
+
+リポジトリ直下の `brand.config.json` の `name` でアプリ表示名とインストーラー名を設定します。任意の `assets.logo`、`assets.wordmark`、`assets.appIcon` にリポジトリ内の SVG/PNG ファイルを指定できます。PNG アプリアイコンは 1024 ピクセル以上の正方形が必要です。`pnpm brand:generate` を実行し、Web イメージまたはクライアントを再ビルドしてください。`identity.desktopAppId`、`identity.urlScheme`、`identity.mobileBundleId`、`identity.mobileSlug` で識別子を設定し、再生成と再ビルドを行います。署名とストア登録は別途必要です。対象範囲と制限はソース内の `scripts/brand/README.md` を参照してください。
+
+カスタムブランドは独立サービスモードが標準です。独自の接続先が未設定の場合、ログインと任意の外部機能は無効になり、公式サービスへ切り替わりません。brand.config.json の deployment.services と deployment.features を設定し、秘密情報はバックエンド環境に保存して再生成・再ビルドしてください。詳細は scripts/brand/README.md と .env.independent.example を参照してください。

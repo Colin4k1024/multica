@@ -1,4 +1,4 @@
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import "@multica/vitest-setup/web-storage";
 
@@ -72,4 +72,10 @@ function drainRaf(): void {
 afterEach(() => {
   drainRaf();
   roInstances.length = 0;
+});
+
+vi.mock("../lib/brand.generated", async (importOriginal) => {
+  const original = await importOriginal<Record<string, unknown>>();
+  const { upstreamBrand } = await import("@multica/vitest-setup/brand");
+  return { ...original, brand: upstreamBrand(original.brand) };
 });

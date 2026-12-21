@@ -497,3 +497,9 @@ Helm 有自己的升級路徑：在 values 檔案裡把 `images.backend.tag` / `
 - [環境變數](/environment-variables) — 檢視完整的服務端配置。
 - [Self-hosting guide](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md) — Kubernetes、升級和手動部署。
 - [桌面應用](/desktop-app) — 讓 Desktop 連線自託管服務。
+
+## 自訂應用程式品牌
+
+修改儲存庫根目錄的 `brand.config.json`。透過 `name` 設定應用程式顯示名稱與安裝套件名稱；透過選用的 `assets.logo`、`assets.wordmark`、`assets.appIcon` 指定儲存庫內的 SVG/PNG 素材路徑。PNG 應用程式圖示須為至少 1024 像素的正方形。執行 `pnpm brand:generate` 後重新建置 Web 映像或用戶端。透過 `identity.desktopAppId`、`identity.urlScheme`、`identity.mobileBundleId` 和 `identity.mobileSlug` 設定應用程式識別碼及連結協定。修改後須重新產生並建置；簽章與商店註冊仍須另外完成。預設值、涵蓋範圍與獨立發佈限制請見原始碼中的 `scripts/brand/README.md`。
+
+自訂品牌現在預設使用獨立服務模式。尚未設定自有位址時，登入及選用遠端功能保持關閉，不會退回官方服務。請在 brand.config.json 設定 deployment.services 和 deployment.features，金鑰僅放在後端環境中，再重新產生並建置。詳見儲存庫中的 scripts/brand/README.md 和 .env.independent.example。

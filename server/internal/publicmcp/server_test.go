@@ -15,6 +15,8 @@ import (
 
 	"github.com/multica-ai/multica/server/internal/auth"
 	"github.com/multica-ai/multica/server/internal/middleware"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 type recordedCall struct {
@@ -355,8 +357,8 @@ func TestInitializeAndProtocolNegotiation(t *testing.T) {
 	if resp.Result.ProtocolVersion != "2025-11-25" {
 		t.Fatalf("protocolVersion = %q, want 2025-11-25", resp.Result.ProtocolVersion)
 	}
-	if resp.Result.ServerInfo.Name != "multica" {
-		t.Fatalf("serverInfo.name = %q, want multica", resp.Result.ServerInfo.Name)
+	if resp.Result.ServerInfo.Name != deployment.Name() {
+		t.Fatalf("serverInfo.name = %q, want configured brand", resp.Result.ServerInfo.Name)
 	}
 }
 

@@ -1,3 +1,4 @@
+import { brand } from "../../lib/brand.generated";
 import { cn } from "../../lib/utils";
 import { WORDMARK, WORDMARK_STROKE } from "../../lib/multica-brand";
 
@@ -21,10 +22,20 @@ const STAR_AFTER_MS = 6 * LETTER_MS + 420;
  */
 export function MulticaWordmark({
   writeDelayMs,
-  title = "Multica",
+  title = brand.name,
   className,
   ...props
 }: MulticaWordmarkProps) {
+  if (brand.custom) {
+    const width = Math.max(100, [...brand.name].length * 80);
+    return (
+      <svg viewBox={brand.wordmark ? `0 0 ${brand.wordmarkAspectRatio * 100} 100` : `0 0 ${width} 100`} role="img" aria-label={title}
+        className={cn("inline-block h-[1em] w-auto shrink-0 overflow-visible", className)} {...props}>
+        {brand.wordmark ? <image href={brand.wordmark} width={brand.wordmarkAspectRatio * 100} height="100" preserveAspectRatio="xMidYMid meet" /> :
+          <text x="0" y="78" fill="currentColor" fontSize="80" fontFamily="inherit">{brand.name}</text>}
+      </svg>
+    );
+  }
   const write = writeDelayMs != null;
   return (
     <svg

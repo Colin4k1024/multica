@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 func TestAccountDeletionCodeEmailStatesConsequencesBeforeTheCode(t *testing.T) {
@@ -14,7 +16,7 @@ func TestAccountDeletionCodeEmailStatesConsequencesBeforeTheCode(t *testing.T) {
 		ExpiresIn:            10 * time.Minute,
 		SoleMemberWorkspaces: []string{"<script>alert(1)</script>"},
 	})
-	if subject != "Confirm permanent deletion of your Multica account" {
+	if subject != deployment.Text("Confirm permanent deletion of your Multica account") {
 		t.Fatalf("subject = %q", subject)
 	}
 	for _, want := range []string{
@@ -39,10 +41,10 @@ func TestAccountDeletionEmailsFollowTheUsersLanguage(t *testing.T) {
 	for _, tc := range []struct {
 		lang, codeSubject, doneSubject string
 	}{
-		{"zh-Hans", "确认永久删除你的 Multica 账号", "你的 Multica 账号已删除"},
-		{"zh-Hant", "確認永久刪除你的 Multica 帳號", "你的 Multica 帳號已刪除"},
-		{"ja", "Confirm permanent deletion of your Multica account", "Your Multica account has been deleted"},
-		{"", "Confirm permanent deletion of your Multica account", "Your Multica account has been deleted"},
+		{"zh-Hans", deployment.Text("确认永久删除你的 Multica 账号"), deployment.Text("你的 Multica 账号已删除")},
+		{"zh-Hant", deployment.Text("確認永久刪除你的 Multica 帳號"), deployment.Text("你的 Multica 帳號已刪除")},
+		{"ja", deployment.Text("Confirm permanent deletion of your Multica account"), deployment.Text("Your Multica account has been deleted")},
+		{"", deployment.Text("Confirm permanent deletion of your Multica account"), deployment.Text("Your Multica account has been deleted")},
 	} {
 		codeSubject, _ := buildAccountDeletionCodeEmail(AccountDeletionCodeEmail{To: "a@example.com", Code: "111111", Language: tc.lang})
 		doneSubject, _ := buildAccountDeletedEmail(AccountDeletedEmail{To: "a@example.com", Language: tc.lang})
@@ -94,5 +96,15 @@ func TestAccountDeletionCodeIsLoggedOnlyWithoutAnEmailBackend(t *testing.T) {
 	})
 	if !strings.Contains(out, "654321") {
 		t.Fatalf("dev fallback should print the code, got %q", out)
+	}
+}
+
+func TestInvitationBrandingPreservesUserNamesAndURLs(t *testing.T) {
+	params := buildInvitationParams("sender@example.com", "user@example.com", "Multica User", "Multica Research", "https://example.com/invite/Multica?x=1&y=2")
+	if !strings.Contains(params.Subject, "Multica User invited you to Multica Research on "+deployment.Name()) {
+		t.Fatal(params.Subject)
+	}
+	if !strings.Contains(params.Html, "Multica Research") || !strings.Contains(params.Html, "https://example.com/invite/Multica?x=1&amp;y=2") {
+		t.Fatal("user data was changed by branding")
 	}
 }

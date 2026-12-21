@@ -1,3 +1,4 @@
+import { brand } from "@multica/core/brand";
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -374,7 +375,7 @@ describe("App deep-link auth confirmation", () => {
     });
 
     expect(state.toastError).toHaveBeenCalledWith(
-      enAuth.desktop.callback_rejected.missing_nonce,
+      enAuth.desktop.callback_rejected.missing_nonce.replaceAll("{{brandName}}", brand.name),
       { id: "desktop-auth-callback-rejected" },
     );
   });

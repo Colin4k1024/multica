@@ -12,6 +12,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/multica-ai/multica/server/internal/middleware"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 func TestMCPResources_TemplatesListAndRead(t *testing.T) {
@@ -156,9 +158,9 @@ func TestMCPResources_TemplatesListAndRead(t *testing.T) {
 		}
 		joined := strings.Join(uris, ",")
 		for _, want := range []string{
-			"multica://w/acme/issues/ACM-12",
-			"multica://w/acme/docs/doc-1",
-			"multica://w/acme/projects/proj-1",
+			(deployment.URLScheme() + "://w/acme/issues/ACM-12"),
+			(deployment.URLScheme() + "://w/acme/docs/doc-1"),
+			(deployment.URLScheme() + "://w/acme/projects/proj-1"),
 		} {
 			if !strings.Contains(joined, want) {
 				t.Errorf("missing expected resource URI %q in %v", want, uris)
@@ -171,10 +173,10 @@ func TestMCPResources_TemplatesListAndRead(t *testing.T) {
 			uri  string
 			want string
 		}{
-			{"multica://w/acme/issues/ACM-12", "Fix OAuth discovery"},
-			{"multica://w/acme/issues/ACM-12", "## Pinned Comments\n\n- Decision: use Option A"},
-			{"multica://w/acme/docs/doc-1", "Hourglass architecture."},
-			{"multica://w/acme/projects/proj-1", "MCP Platform"},
+			{(deployment.URLScheme() + "://w/acme/issues/ACM-12"), "Fix OAuth discovery"},
+			{(deployment.URLScheme() + "://w/acme/issues/ACM-12"), "## Pinned Comments\n\n- Decision: use Option A"},
+			{(deployment.URLScheme() + "://w/acme/docs/doc-1"), "Hourglass architecture."},
+			{(deployment.URLScheme() + "://w/acme/projects/proj-1"), "MCP Platform"},
 		} {
 			resp := call("resources/read", map[string]any{"uri": tc.uri})
 			if resp["error"] != nil {
@@ -193,7 +195,7 @@ func TestMCPResources_TemplatesListAndRead(t *testing.T) {
 	})
 
 	t.Run("resources/read blocks cross-workspace access and invalid URIs", func(t *testing.T) {
-		cross := call("resources/read", map[string]any{"uri": "multica://w/other/issues/OTH-1"})
+		cross := call("resources/read", map[string]any{"uri": (deployment.URLScheme() + "://w/other/issues/OTH-1")})
 		if cross["error"] == nil {
 			t.Fatalf("expected error for cross-workspace URI, got %v", cross)
 		}
@@ -203,7 +205,7 @@ func TestMCPResources_TemplatesListAndRead(t *testing.T) {
 			t.Fatalf("expected error for invalid URI, got %v", bad)
 		}
 
-		missing := call("resources/read", map[string]any{"uri": "multica://w/acme/issues/ACM-404"})
+		missing := call("resources/read", map[string]any{"uri": (deployment.URLScheme() + "://w/acme/issues/ACM-404")})
 		if missing["error"] == nil {
 			t.Fatalf("expected error for missing issue, got %v", missing)
 		}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"io"
 	"log/slog"
 	"net/http"
@@ -2629,6 +2630,10 @@ func (h *Handler) ImportSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !deployment.Enabled("skills") {
+		writeError(w, http.StatusServiceUnavailable, "remote skill imports are not configured for this deployment")
+		return
+	}
 	var req ImportSkillRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
