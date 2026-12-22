@@ -10,9 +10,9 @@ export const brand = {
     "mode": "independent",
     "independent": true,
     "services": {
-      "apiUrl": "",
-      "wsUrl": "",
-      "appUrl": "",
+      "apiUrl": "http://localhost:8080",
+      "wsUrl": "ws://localhost:8080/ws",
+      "appUrl": "http://localhost:3000",
       "assetUrl": "",
       "collabUrl": "",
       "githubApiUrl": "",
@@ -32,7 +32,7 @@ export const brand = {
     },
     "features": {
       "googleLogin": false,
-      "emailLogin": false,
+      "emailLogin": true,
       "updates": false,
       "cliRepair": false,
       "telemetry": false,
