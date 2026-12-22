@@ -81,11 +81,16 @@ export function loadConfig(repo = root) {
   return { identity, deployment, wordmarkAspectRatio, name, shortName: text(raw.shortName, 'shortName', name), description: text(raw.description, 'description', 'The team workspace for coding agents.'), custom, links: resolvedLinks, logo: sources.logo ?? (custom ? icon : ''), wordmark: sources.wordmark ?? '', icon: custom ? icon : '' };
 }
 export function desktopOverrides(brand) {
-  if (!brand.custom && brand.identity.desktopAppId === "ai.multica.desktop" && brand.identity.urlScheme === "multica") return {};
+  const protocols = [{ name: brand.name, schemes: [brand.identity.urlScheme] }];
+  if (!brand.custom && brand.identity.desktopAppId === "ai.multica.desktop" && brand.identity.urlScheme === "multica") {
+    // Default identity: inherit the builder settings from electron-builder.yml and
+    // contribute only the launch scheme, which the base config no longer carries.
+    return { extends: "./electron-builder.yml", protocols };
+  }
   return {
     extends: "./electron-builder.yml",
     appId: brand.identity.desktopAppId,
-    protocols: [{ name: brand.name, schemes: [brand.identity.urlScheme] }],
+    protocols,
     productName: brand.name,
     extraMetadata: { productName: brand.name, description: brand.description },
     artifactName: '${productName}-${version}-${os}-${arch}.${ext}',

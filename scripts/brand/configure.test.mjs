@@ -15,7 +15,13 @@ test('default configuration preserves the upstream identity and builder settings
   const root = fixture(t, { name: 'Multica' });
   const brand = await configure(root);
   assert.equal(brand.custom, false);
-  assert.deepEqual(desktopOverrides(brand), {});
+  assert.deepEqual(desktopOverrides(brand), {
+    extends: "./electron-builder.yml",
+    protocols: [{ name: "Multica", schemes: ["multica"] }],
+  });
+  // The scheme must come from the brand config only; a scheme left in the base
+  // config would be merged into branded builds and register two handlers.
+  assert.doesNotMatch(readFileSync(join(import.meta.dirname, "../../apps/desktop/electron-builder.yml"), "utf8"), /^protocols:/m);
   await configure(root, { check: true });
   writeFileSync(join(root, 'packages/core/brand/generated.ts'), 'stale');
   await assert.rejects(configure(root, { check: true }), /stale/);

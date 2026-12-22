@@ -31,10 +31,8 @@ extraResources:
     to: NOTICE
   - from: ../../packages/ee/LICENSE
     to: packages/ee/LICENSE
-protocols:
-  - name: Multica
-    schemes:
-      - multica
+# The launch scheme is generated into .branding/desktop.json from
+# identity.urlScheme, so the base config never registers one of its own.
 asarUnpack:
   - resources/**
 # Publishes `minimumSystemVersion` (Darwin kernel floor) into latest-mac.yml /

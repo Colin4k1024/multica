@@ -481,7 +481,10 @@ async function main() {
       useScopedOutputDir,
     });
 
-    if (brand.custom) builderArgs.push("--config", "../../.branding/desktop.json");
+    // The generated config is the only source of the launch scheme and, for a
+    // branded build, of the product identity; always load it so electron-builder
+    // never falls back to a scheme baked into electron-builder.yml.
+    builderArgs.push("--config", "../../.branding/desktop.json");
 
     // Step 4: invoke electron-builder for the current target only.
     // `shell: true` for the same Windows `.cmd` shim reason as the
