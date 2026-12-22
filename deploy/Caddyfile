@@ -1,0 +1,93 @@
+# Reverse-proxy template for a two-subdomain self-hosted deployment
+# (decision plan §14 Q4: api. + app.).
+#
+# NOT ACTIVE: nothing in this repository loads this file, no certificate is
+# requested, and the compose stack does not run Caddy. Copy it next to your
+# Caddy, fill the placeholders, then align config as follows.
+#
+#   brand.config.json : apiUrl = https://api.<domain>
+#                       wsUrl  = wss://api.<domain>/ws
+#                       appUrl = https://app.<domain>
+#   .env              : FRONTEND_ORIGIN       = https://app.<domain>
+#                       MULTICA_APP_URL      = https://app.<domain>
+#                       MULTICA_PUBLIC_URL   = https://api.<domain>
+#                       CORS_ALLOWED_ORIGINS = https://app.<domain>
+#                       COOKIE_DOMAIN        = (leave empty)
+#
+# Why the cookie stays unset: the session cookie is issued by the API host and
+# only ever sent back to that host. A parent-domain cookie is unnecessary here
+# and would widen the cookie's scope to every subdomain. The web app talks to
+# api.<domain> cross-origin with credentials, which is why CORS_ALLOWED_ORIGINS
+# must list the app origin exactly (scheme + host, no trailing slash).
+#
+# Upstreams default to the compose service names, which is what a Caddy
+# container on the compose network needs. A Caddy running on the host instead
+# must set:
+#   BACKEND_UPSTREAM=127.0.0.1:8080
+#   FRONTEND_UPSTREAM=127.0.0.1:3000
+#   COLLAB_UPSTREAM=127.0.0.1:8095   # only with COMPOSE_PROFILES=collab
+#
+# The placeholder domains are not real, so automatic HTTPS stays off; when DNS
+# and the certificate decision are settled, delete `auto_https off` and
+# uncomment the `tls` line in each site block.
+{
+	auto_https off
+}
+
+# API origin: what browsers, desktop and mobile clients call.
+{$API_DOMAIN:api.example.invalid} {
+	encode zstd gzip
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
+	# Realtime event stream. Caddy upgrades websockets without extra headers;
+	# the indefinite read timeout keeps idle streams from being cut.
+	@ws path /ws /ws/*
+	handle @ws {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	# Live doc co-editing (compose profile "collab", COLLAB_PORT=8095).
+	@collab path /collab /collab/*
+	handle @collab {
+		reverse_proxy {$COLLAB_UPSTREAM:collab:8095} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	@health path /health
+	handle @health {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+
+	# tls {$ACME_EMAIL}
+}
+
+# App origin: the web UI only. It reaches the API through brand.apiUrl, so no
+# /api or /ws routes belong here.
+{$APP_DOMAIN:app.example.invalid} {
+	encode zstd gzip
+
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM:frontend:3000}
+	}
+
+	# tls {$ACME_EMAIL}
+}
