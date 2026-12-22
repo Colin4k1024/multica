@@ -437,7 +437,11 @@ func replacedTaskTokenHint(token string) string {
 	if !strings.HasPrefix(token, "mul_") || strings.TrimSpace(os.Getenv("MULTICA_TASK_ID")) == "" {
 		return ""
 	}
-	return "; MULTICA_TOKEN holds a personal access token (mul_) although MULTICA_TASK_ID is set, so something between the daemon and this command replaced the task token — usually a secrets manager in the runtime's launch command or a shell profile exporting MULTICA_TOKEN. Let the daemon's MULTICA_* values win (Doppler: doppler run --preserve-env=MULTICA_TOKEN -- <agent command>); see https://multica.ai/docs/daemon-runtimes#secrets-managers"
+	hint := "; MULTICA_TOKEN holds a personal access token (mul_) although MULTICA_TASK_ID is set, so something between the daemon and this command replaced the task token — usually a secrets manager in the runtime's launch command or a shell profile exporting MULTICA_TOKEN. Let the daemon's MULTICA_* values win (Doppler: doppler run --preserve-env=MULTICA_TOKEN -- <agent command>)"
+	if docs := deployment.Link("docs"); docs != "" {
+		hint += "; see " + strings.TrimRight(docs, "/") + "/daemon-runtimes#secrets-managers"
+	}
+	return hint
 }
 
 // requireTaskLocalConfigRoot prevents daemon-managed subprocesses that lost

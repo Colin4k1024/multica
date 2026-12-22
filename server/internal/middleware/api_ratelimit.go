@@ -17,6 +17,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/multica-ai/multica/server/internal/auth"
+	"github.com/multica-ai/multica/server/internal/deployment"
 	"github.com/multica-ai/multica/server/internal/entitlement"
 	"github.com/multica-ai/multica/server/internal/projectaccess"
 	"github.com/multica-ai/multica/server/internal/util"
@@ -50,8 +51,6 @@ const (
 const (
 	// APIRateLimitCode is the stable error code of a 429 from this limiter.
 	APIRateLimitCode = "RATELIMITED"
-	// APIRateLimitDocsURL explains the limits and the alternatives to polling.
-	APIRateLimitDocsURL = "https://multica.ai/docs/auth-tokens#rate-limits"
 
 	// apiRateLimitTimeout bounds the Redis round trips one request spends on
 	// the limiter. Past it the request is admitted: a slow Redis must not
@@ -512,8 +511,14 @@ func writeAPIRateLimited(w http.ResponseWriter, b apiBucket, retryAfter time.Dur
 	case b.class == APIRateLimitUnauthenticated:
 		msg = fmt.Sprintf("Too many failed authentication attempts from this address. Retry in %d seconds.", secs)
 	default:
-		msg = fmt.Sprintf("Rate limit exceeded: %s. Retry in %d seconds. Instead of polling, wait for changes with `multica issue wakeup` or the /ws event stream; see %s",
-			describeBucket(b), secs, APIRateLimitDocsURL)
+		// The docs link is optional: a self-hosted deployment that configures no
+		// docs page gets the hint without a link, never an upstream one.
+		hint := ""
+		if docs := deployment.Link("docs"); docs != "" {
+			hint = "; see " + strings.TrimRight(docs, "/") + "/auth-tokens#rate-limits"
+		}
+		msg = fmt.Sprintf("Rate limit exceeded: %s. Retry in %d seconds. Instead of polling, wait for changes with `multica issue wakeup` or the /ws event stream%s",
+			describeBucket(b), secs, hint)
 	}
 	w.Header().Set("Retry-After", strconv.Itoa(secs))
 	w.Header().Set("Content-Type", "application/json")

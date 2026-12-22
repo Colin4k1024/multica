@@ -50,6 +50,11 @@ func Independent() bool {
 }
 func Name() string                { return config.Name }
 func Enabled(feature string) bool { return !Independent() || config.Features[feature] }
+
+// Link returns the deployment's configured link for key, or "" when the
+// deployment sets none. Callers must treat "" as "omit the link" instead of
+// substituting an upstream default: a self-hosted install has no Multica docs.
+func Link(key string) string { return config.Links[key] }
 func IsOfficial(raw string) bool {
 	u, err := url.Parse(raw)
 	if err != nil {
