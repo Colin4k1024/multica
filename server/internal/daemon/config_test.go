@@ -166,10 +166,21 @@ func TestLoadConfig_WSClaimPollIntervalPrecedence(t *testing.T) {
 	}
 }
 
+// upstreamDeployment pins the deployment mode the cloud-facing assertions below
+// were written for. They describe how a daemon pointed at Multica Cloud
+// behaves (cloud-only auto-update default, official origins accepted), which is
+// exactly what an independent deployment refuses by design — see
+// TestLoadConfig_IndependentRefusesOfficialCloudServer for the other half.
+func upstreamDeployment(t *testing.T) {
+	t.Helper()
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+}
+
 // The completed-task retention bound is on by default for every server, not
 // just Multica Cloud: a self-hosted or team-hosted daemon whose issues sit open
 // fills its disk just as fast. The env var still overrides in both directions.
 func TestLoadConfig_CompletedTaskTTLDefaultsBoundedOnEveryServer(t *testing.T) {
+	upstreamDeployment(t)
 	stageFakeAgent(t)
 	redirectTestHome(t, t.TempDir())
 	t.Setenv("SHELL", filepath.Join(t.TempDir(), "missing-shell"))
@@ -219,6 +230,35 @@ func TestLoadConfig_CompletedTaskTTLDefaultsBoundedOnEveryServer(t *testing.T) {
 				t.Fatalf("LoadConfig invalid completed-task TTL error = %v, want named validation error", err)
 			}
 		})
+	}
+}
+
+// TestLoadConfig_IndependentRefusesOfficialCloudServer pins the behaviour an
+// independent deployment ships with: its daemon may not be pointed at Multica's
+// own cloud, and the refusal happens while reading config so nothing dials it
+// first. The own-hosted origin still loads, so the policy blocks one host
+// rather than the network in general.
+func TestLoadConfig_IndependentRefusesOfficialCloudServer(t *testing.T) {
+	stageFakeAgent(t)
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+
+	_, err := LoadConfig(Overrides{
+		ServerURL:      "https://" + officialCloudHost,
+		WorkspacesRoot: t.TempDir(),
+	})
+	if err == nil || !strings.Contains(err.Error(), "official server endpoints are disabled") {
+		t.Fatalf("LoadConfig official cloud URL error = %v, want the independent-deployment refusal", err)
+	}
+
+	cfg, err := LoadConfig(Overrides{
+		ServerURL:      "https://multica.example.com",
+		WorkspacesRoot: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatalf("LoadConfig own server: %v", err)
+	}
+	if cfg.ServerBaseURL != "https://multica.example.com" {
+		t.Fatalf("ServerBaseURL = %q, want the configured own server", cfg.ServerBaseURL)
 	}
 }
 
@@ -1018,6 +1058,7 @@ func TestLoadConfig_OpenCodeIdleWatchdog(t *testing.T) {
 // NormalizeServerBaseURL maps it through to the http host the detector
 // inspects.
 func TestLoadConfig_AutoUpdateDefault_CloudOn(t *testing.T) {
+	upstreamDeployment(t)
 	stageFakeAgent(t)
 	cfg, err := LoadConfig(Overrides{
 		ServerURL:      "wss://api.multica.ai/ws",
@@ -1051,6 +1092,7 @@ func TestLoadConfig_AutoUpdateEnv_ForcesOnForSelfHost(t *testing.T) {
 // TestLoadConfig_AutoUpdateEnv_ForcesOffForCloud covers the inverse: a cloud
 // user can still opt out via env var.
 func TestLoadConfig_AutoUpdateEnv_ForcesOffForCloud(t *testing.T) {
+	upstreamDeployment(t)
 	stageFakeAgent(t)
 	t.Setenv("MULTICA_DAEMON_AUTO_UPDATE", "false")
 	cfg, err := LoadConfig(Overrides{
@@ -1069,6 +1111,7 @@ func TestLoadConfig_AutoUpdateEnv_ForcesOffForCloud(t *testing.T) {
 // flag working: --no-auto-update (translated into overrides.DisableAutoUpdate)
 // forces auto-update off even when the cloud default and env var would enable.
 func TestLoadConfig_AutoUpdate_NoFlagWinsOverCloudDefault(t *testing.T) {
+	upstreamDeployment(t)
 	stageFakeAgent(t)
 	t.Setenv("MULTICA_DAEMON_AUTO_UPDATE", "true")
 	cfg, err := LoadConfig(Overrides{
@@ -1113,6 +1156,7 @@ func TestLoadConfig_AutoReload_DefaultsOnEvenForSelfHost(t *testing.T) {
 // the env layer: turning GitHub polling off must not silently stop the daemon
 // from following a hand-installed binary.
 func TestLoadConfig_AutoReload_NotGatedOnAutoUpdateEnv(t *testing.T) {
+	upstreamDeployment(t)
 	stageFakeAgent(t)
 	t.Setenv("MULTICA_DAEMON_AUTO_UPDATE", "false")
 	t.Setenv("MULTICA_DAEMON_AUTO_RELOAD", "")
@@ -1147,6 +1191,7 @@ func TestLoadConfig_AutoReload_OffSwitches(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			stageFakeAgent(t)
+			upstreamDeployment(t)
 			t.Setenv("MULTICA_DAEMON_AUTO_RELOAD", tc.env)
 			overrides := tc.overrides
 			overrides.ServerURL = "https://api.multica.ai"

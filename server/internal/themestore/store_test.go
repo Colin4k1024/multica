@@ -95,6 +95,10 @@ func (rt rewrite) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func newStore(t *testing.T, r *registry, now *time.Time) *Store {
 	t.Helper()
+	// These assertions describe an upstream deployment talking to a theme
+	// registry. An independent build ships with the store switched off unless the
+	// operator names one — TestIndependentDeploymentHasNoRegistry pins that side.
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
 	store, err := New(Config{
 		IndexURL:   r.server.URL + "/index.json",
 		HTTPClient: &http.Client{Transport: rewrite{target: r.server.URL}},
@@ -104,6 +108,19 @@ func newStore(t *testing.T, r *registry, now *time.Time) *Store {
 		t.Fatal(err)
 	}
 	return store
+}
+
+// TestIndependentDeploymentHasNoRegistry pins the behaviour an independent
+// build ships with: no community theme store, and no quiet fallback to the
+// upstream index when the operator configures none.
+func TestIndependentDeploymentHasNoRegistry(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	if _, err := New(Config{}); err == nil || !strings.Contains(err.Error(), "not configured for this deployment") {
+		t.Fatalf("New with no registry error = %v, want the independent-deployment refusal", err)
+	}
+	if _, err := New(Config{IndexURL: DefaultIndexURL}); err == nil {
+		t.Fatal("New accepted the upstream default index in an independent deployment")
+	}
 }
 
 func TestThemesCachesTheIndexAndServesStaleCopyWhenTheRegistryIsDown(t *testing.T) {

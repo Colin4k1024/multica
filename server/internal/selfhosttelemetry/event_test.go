@@ -12,7 +12,7 @@ import (
 )
 
 func TestConfigFromDoNotTrack(t *testing.T) {
-	t.Parallel()
+	upstreamDeployment(t)
 	for _, tt := range []struct {
 		raw     string
 		enabled bool
@@ -27,11 +27,42 @@ func TestConfigFromDoNotTrack(t *testing.T) {
 		{" TrUe\t", false},
 	} {
 		t.Run(tt.raw, func(t *testing.T) {
-			t.Parallel()
 			if got := ConfigFromDoNotTrack(tt.raw).Enabled; got != tt.enabled {
 				t.Fatalf("Enabled = %v, want %v", got, tt.enabled)
 			}
 		})
+	}
+}
+
+// TestIndependentDeploymentKeepsTelemetryOffWithoutCollector is the contract for
+// the other deployment mode: DO_NOT_TRACK is not the only switch. An
+// independent build stays silent even when nothing opted out, because the
+// upstream collector is not ours to call, and it has no endpoint to call.
+func TestIndependentDeploymentKeepsTelemetryOffWithoutCollector(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv("MULTICA_TELEMETRY_URL", "")
+
+	for _, raw := range []string{"", "0", "false"} {
+		if got := ConfigFromDoNotTrack(raw).Enabled; got {
+			t.Fatalf("ConfigFromDoNotTrack(%q).Enabled = true, want false for an independent deployment", raw)
+		}
+	}
+	constructed := 0
+	factories := workerFactories{
+		store:     func() leaderStore { constructed++; return nil },
+		collector: func() eventCollector { constructed++; return nil },
+		sender:    func() eventSender { constructed++; return nil },
+	}
+	if worker := newWithFactories(ConfigFromDoNotTrack(""), "v1.2.3", nil, factories); worker != nil {
+		t.Fatal("independent deployment constructed a telemetry worker without an own collector")
+	}
+	if constructed != 0 {
+		t.Fatalf("independent deployment constructed %d dependencies, want 0", constructed)
+	}
+	client := newHTTPClient()
+	defer client.Close()
+	if client.endpoint != "" {
+		t.Fatalf("endpoint = %q, want empty when no own collector is configured", client.endpoint)
 	}
 }
 

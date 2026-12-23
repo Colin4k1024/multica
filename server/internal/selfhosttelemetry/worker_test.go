@@ -123,7 +123,7 @@ func testWorker(state telemetryState, collector *fakeCollector, sender *fakeSend
 }
 
 func TestDefaultConfigCollectsAndSends(t *testing.T) {
-	t.Parallel()
+	upstreamDeployment(t)
 	id := uuid.MustParse("01010101-2222-3333-4444-555555555555")
 	today := time.Date(2026, 9, 10, 0, 0, 0, 0, time.UTC)
 	now := scheduledAt(id, today).Add(time.Minute)

@@ -10,8 +10,18 @@ import (
 	"time"
 )
 
+// upstreamDeployment pins the deployment mode the expectations in this file were
+// written for. Only an upstream build talks to Multica's own collector; an
+// independent deployment sends nothing unless the operator both enables the
+// telemetry feature and configures an own collector URL — see
+// TestIndependentDeploymentKeepsTelemetryOffWithoutCollector.
+func upstreamDeployment(t *testing.T) {
+	t.Helper()
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+}
+
 func TestProductionHTTPClientIsFixedAndBounded(t *testing.T) {
-	t.Parallel()
+	upstreamDeployment(t)
 	client := newHTTPClient()
 	defer client.Close()
 	if client.endpoint != "https://telemetry.multica.ai/v1/telemetry/events" {
