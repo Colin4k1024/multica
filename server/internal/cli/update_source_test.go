@@ -8,6 +8,7 @@ import (
 )
 
 func TestReleaseSourceDefaultsToGitHub(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
 	t.Setenv(releaseAPIBaseURLEnv, "")
 	t.Setenv(releaseDownloadBaseURLEnv, "")
 
@@ -20,6 +21,7 @@ func TestReleaseSourceDefaultsToGitHub(t *testing.T) {
 }
 
 func TestReleaseSourceOverridesGitHub(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
 	t.Setenv(releaseAPIBaseURLEnv, "https://mirror.example/api/")
 	t.Setenv(releaseDownloadBaseURLEnv, "https://mirror.example/releases/")
 
@@ -31,7 +33,19 @@ func TestReleaseSourceOverridesGitHub(t *testing.T) {
 	}
 }
 
+// An independent deployment must never fall back to the upstream release API:
+// the source is either disabled or a mirror named by the brand config.
+func TestReleaseSourceNeverFallsBackToGitHubInIndependentMode(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv(releaseAPIBaseURLEnv, "https://mirror.example/api/")
+
+	if got := releaseAPIBaseURL(); got == defaultReleaseAPIBaseURL {
+		t.Fatalf("release API base URL = %q; an independent deployment must not use the upstream release API", got)
+	}
+}
+
 func TestFetchLatestReleaseUsesConfiguredAPI(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/repos/multica-ai/multica/releases/latest" {
 			http.NotFound(w, r)

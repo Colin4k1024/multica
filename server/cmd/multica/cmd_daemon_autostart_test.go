@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // autostartCmdFor builds a command carrying the flags the autostart commands
@@ -99,11 +101,12 @@ func TestWindowsQuoteArg(t *testing.T) {
 func TestWindowsRunValueName(t *testing.T) {
 	t.Parallel()
 
-	if got := windowsRunValueName(""); got != "Multica" {
-		t.Errorf("windowsRunValueName(default) = %q, want %q", got, "Multica")
+	name := deployment.Name()
+	if got := windowsRunValueName(""); got != name {
+		t.Errorf("windowsRunValueName(default) = %q, want %q", got, name)
 	}
-	if got := windowsRunValueName("staging"); got != "Multica (staging)" {
-		t.Errorf("windowsRunValueName(staging) = %q, want %q", got, "Multica (staging)")
+	if want := name + " (staging)"; windowsRunValueName("staging") != want {
+		t.Errorf("windowsRunValueName(staging) = %q, want %q", windowsRunValueName("staging"), want)
 	}
 }
 

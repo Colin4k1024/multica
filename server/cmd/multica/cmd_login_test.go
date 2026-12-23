@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 func newLoginTestCmd() *cobra.Command {
@@ -19,13 +20,30 @@ func newLoginTestCmd() *cobra.Command {
 	return cmd
 }
 
-func TestResolveLoginTokenServerURLDefaultsToCloud(t *testing.T) {
-	redirectTestHome(t, t.TempDir())
-	t.Setenv("MULTICA_SERVER_URL", "")
+func TestResolveLoginTokenServerURLDefaultsPerDeployment(t *testing.T) {
+	t.Run("upstream defaults to the cloud API", func(t *testing.T) {
+		t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+		redirectTestHome(t, t.TempDir())
+		t.Setenv("MULTICA_SERVER_URL", "")
 
-	if got := resolveLoginTokenServerURL(newLoginTestCmd()); got != defaultCloudServerURL {
-		t.Fatalf("resolveLoginTokenServerURL() = %q, want %q", got, defaultCloudServerURL)
-	}
+		if got := resolveLoginTokenServerURL(newLoginTestCmd()); got != defaultCloudServerURL {
+			t.Fatalf("resolveLoginTokenServerURL() = %q, want %q", got, defaultCloudServerURL)
+		}
+	})
+
+	t.Run("independent defaults to the deployment's own API", func(t *testing.T) {
+		t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+		redirectTestHome(t, t.TempDir())
+		t.Setenv("MULTICA_SERVER_URL", "")
+
+		got := resolveLoginTokenServerURL(newLoginTestCmd())
+		if want := deployment.Service("apiUrl", "MULTICA_SERVER_URL"); got != want {
+			t.Fatalf("resolveLoginTokenServerURL() = %q, want the configured apiUrl %q", got, want)
+		}
+		if got == defaultCloudServerURL || got == "" {
+			t.Fatalf("resolveLoginTokenServerURL() = %q, want a non-official server from the brand config", got)
+		}
+	})
 }
 
 func TestResolveLoginTokenServerURLPrefersConfiguredServer(t *testing.T) {

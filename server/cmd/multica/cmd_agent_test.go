@@ -16,6 +16,7 @@ import (
 
 	"github.com/multica-ai/multica/server/internal/cli"
 	"github.com/multica-ai/multica/server/internal/daemon/execenv"
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 // freshAgentEnvSetCmd returns a standalone cobra.Command with the three
@@ -630,9 +631,15 @@ func TestNewAPIClient_AgentContextRequiresTaskToken(t *testing.T) {
 		}
 		// #7666: a secrets manager wrapping the runtime re-exported a
 		// project-level PAT over the injected task token.
-		for _, want := range []string{"secrets manager", "--preserve-env=MULTICA_TOKEN", "daemon-runtimes#secrets-managers"} {
-			if !strings.Contains(err.Error(), want) {
-				t.Fatalf("newAPIClient() error = %q, want %q", err.Error(), want)
+		hints := []string{"secrets manager", "--preserve-env=MULTICA_TOKEN"}
+		// The docs link is omitted when this deployment configures none (an
+		// independent install has no upstream docs site).
+		if deployment.Link("docs") != "" {
+			hints = append(hints, "daemon-runtimes#secrets-managers")
+		}
+		for _, hint := range hints {
+			if !strings.Contains(err.Error(), hint) {
+				t.Fatalf("newAPIClient() error = %q, want %q", err.Error(), hint)
 			}
 		}
 		if strings.Contains(err.Error(), "mul_member_token") {

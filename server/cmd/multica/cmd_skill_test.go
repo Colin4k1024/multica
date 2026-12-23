@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 func newSkillImportTestCmd() *cobra.Command {
@@ -212,7 +213,7 @@ var skillSourceErrorCases = []struct {
 		name:   "proxy 502 page keeps generic copy",
 		status: http.StatusBadGateway,
 		body:   `<html><body>502 Bad Gateway</body></html>`,
-		want:   "The Multica service is temporarily unavailable (server error). Please try again later; if it persists, contact support. Re-run with --debug to see the raw server response.",
+		want:   deployment.Text("The Multica service is temporarily unavailable (server error). Please try again later; if it persists, contact support. Re-run with --debug to see the raw server response."),
 	},
 }
 

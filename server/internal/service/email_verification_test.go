@@ -28,10 +28,12 @@ func captureStdout(t *testing.T, fn func()) string {
 }
 
 // TestSendVerificationCodePreservesSelfHostLogFallback ensures that when
-// neither SMTP nor Resend is configured (documented Docker/Helm self-host
-// first-login path, where APP_ENV defaults to production), generated codes are
-// still printed to stdout so operators can sign in.
+// neither SMTP nor Resend is configured, generated codes are still printed to
+// stdout on deployments that are not independent (documented Docker/Helm
+// self-host first-login path, where APP_ENV defaults to production), so
+// operators can sign in.
 func TestSendVerificationCodePreservesSelfHostLogFallback(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
 	t.Setenv("RESEND_API_KEY", "")
 	t.Setenv("SMTP_HOST", "")
 
@@ -52,6 +54,31 @@ func TestSendVerificationCodePreservesSelfHostLogFallback(t *testing.T) {
 				t.Fatalf("expected stdout fallback to include code for APP_ENV=%q, got %q", appEnv, out)
 			}
 		})
+	}
+}
+
+// TestSendVerificationCodeRefusesLogFallbackInIndependentMode pins the
+// independent-deployment contract: without a mail provider the code is never
+// printed to stdout, the call fails instead. That is what makes "self-hosted
+// SMTP" a real requirement rather than an optional extra.
+func TestSendVerificationCodeRefusesLogFallbackInIndependentMode(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv("RESEND_API_KEY", "")
+	t.Setenv("SMTP_HOST", "")
+	t.Setenv("SMTP_FROM_EMAIL", "")
+
+	const code = "517308"
+	svc := NewEmailService()
+
+	var sendErr error
+	out := captureStdout(t, func() {
+		sendErr = svc.SendVerificationCode("user@example.com", code)
+	})
+	if sendErr == nil {
+		t.Fatal("SendVerificationCode succeeded without a mail provider in independent mode")
+	}
+	if strings.Contains(out, code) {
+		t.Fatalf("stdout leaked the verification code in independent mode: %q", out)
 	}
 }
 

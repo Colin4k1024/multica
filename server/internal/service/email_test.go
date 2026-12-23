@@ -270,21 +270,44 @@ func TestNewEmailService_FromEmailResolution(t *testing.T) {
 	}
 }
 
+// TestSendSMTPRequiresConfiguredFromEmail covers the missing-sender rejection
+// on both deployment paths. An independent deployment rejects it earlier, in
+// validateDelivery, so the message differs: a self-hosted install must name its
+// own sender instead of inheriting the upstream default.
 func TestSendSMTPRequiresConfiguredFromEmail(t *testing.T) {
-	s := &EmailService{
-		smtpHost:     "127.0.0.1",
-		smtpPort:     "1",
-		smtpUsername: "auth@example.com",
-		smtpPassword: "testpass",
-	}
+	t.Run("upstream", func(t *testing.T) {
+		t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+		s := &EmailService{
+			smtpHost:     "127.0.0.1",
+			smtpPort:     "1",
+			smtpUsername: "auth@example.com",
+			smtpPassword: "testpass",
+		}
 
-	err := s.sendSMTP("to@example.com", "Test Subject", "<p>Hello</p>")
-	if err == nil {
-		t.Fatal("expected missing from email error")
-	}
-	if got := err.Error(); got != "SMTP_FROM_EMAIL or RESEND_FROM_EMAIL is required when SMTP_HOST is set" {
-		t.Fatalf("error = %q, want missing from email error", got)
-	}
+		err := s.sendSMTP("to@example.com", "Test Subject", "<p>Hello</p>")
+		if err == nil {
+			t.Fatal("expected missing from email error")
+		}
+		if got := err.Error(); got != "SMTP_FROM_EMAIL or RESEND_FROM_EMAIL is required when SMTP_HOST is set" {
+			t.Fatalf("error = %q, want missing from email error", got)
+		}
+	})
+
+	t.Run("independent", func(t *testing.T) {
+		if !deployment.Enabled("emailLogin") {
+			t.Skip("the committed brand config disables emailLogin, so validateDelivery stops earlier")
+		}
+		t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+		s := &EmailService{smtpHost: "127.0.0.1", smtpPort: "1"}
+
+		err := s.sendSMTP("to@example.com", "Test Subject", "<p>Hello</p>")
+		if err == nil {
+			t.Fatal("expected missing from email error")
+		}
+		if got := err.Error(); got != "an own sender must be configured" {
+			t.Fatalf("error = %q, want the independent-deployment sender error", got)
+		}
+	})
 }
 
 func TestBuildInvitationParams_EscapesHTMLInBody(t *testing.T) {

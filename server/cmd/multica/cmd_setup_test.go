@@ -593,14 +593,26 @@ func TestSetupCommandsFailClosedInTaskContext(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for name, run := range map[string]func() error{
-		"cloud":     func() error { return runSetupCloud(setupCmd, nil) },
-		"self-host": func() error { return runSetupSelfHost(setupSelfHostCmd, nil) },
+	// "setup cloud" is refused outright by an independent deployment (covered in
+	// deployment_test.go), so that path runs against an upstream policy here;
+	// the guard under test is the daemon-task context.
+	for _, tc := range []struct {
+		name     string
+		run      func() error
+		upstream bool
+	}{
+		{"cloud", func() error { return runSetupCloud(setupCmd, nil) }, true},
+		{"self-host", func() error { return runSetupSelfHost(setupSelfHostCmd, nil) }, false},
 	} {
-		err := run()
-		if err == nil || !strings.Contains(err.Error(), "not available inside a daemon-managed task") {
-			t.Fatalf("setup %s error = %v, want task-context guard", name, err)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.upstream {
+				t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+			}
+			err := tc.run()
+			if err == nil || !strings.Contains(err.Error(), "not available inside a daemon-managed task") {
+				t.Fatalf("setup %s error = %v, want task-context guard", tc.name, err)
+			}
+		})
 	}
 	after, err := os.ReadFile(ownerPath)
 	if err != nil {
@@ -723,6 +735,11 @@ func TestSetupUnreadableProfileIsNotOverwritten(t *testing.T) {
 		for _, invalid := range []string{"invalid JSON", "permission denied"} {
 			t.Run(setup.name+"/"+invalid, func(t *testing.T) {
 				redirectTestHome(t, t.TempDir())
+				if setup.name == "cloud" {
+					// An independent deployment refuses cloud setup before it reads
+					// the profile; this case covers the read, not that policy.
+					t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+				}
 				const profile = "unreadable-setup"
 				path, err := cli.CLIConfigPathForProfile(profile)
 				if err != nil {
