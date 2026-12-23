@@ -97,9 +97,37 @@ export MULTICA_DATA_KEY_MASTER_KEY_FILE=$PWD/data-key.txt
 prove it reads back, and inserts the row with the next id. It refuses to run
 when KMS is configured: KMS-wrapped rows are the key service's job.
 
+With Docker Compose, keep the key outside the repository and mount it
+read-only. `docker-compose.selfhost.yml` adds the mount only when
+`MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST` is set, so the default stack is
+unchanged:
+
+```bash
+mkdir -p "$HOME/.config/multica" && chmod 700 "$HOME/.config/multica"
+openssl rand -base64 32 > "$HOME/.config/multica/data-key"
+chmod 600 "$HOME/.config/multica/data-key"
+# .env
+#   MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST=/absolute/host/path/to/data-key
+#   MULTICA_DATA_KEY_MASTER_KEY_FILE=/run/secrets/multica_data_key
+docker compose -f docker-compose.selfhost.yml run --rm --no-deps \
+  --entrypoint ./agent_secrets backend create-key
+docker compose -f docker-compose.selfhost.yml up -d backend   # loads the key
+docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets encrypt
+docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets status
+```
+
+Add the data key before the API server starts serving. A backend that starts
+with a provider and an empty table writes plaintext with a warning and only
+picks the key up on its next poll, so on a first setup run `create-key` first
+(the one-shot container reads the same `.env` and mount) or restart after it.
+
 The master key must be backed up together with `pgdata` and the upload volume.
 Losing it makes every row in `data_encryption_key` unreadable, and therefore
-every sealed value. Rotating the master key is not supported (the key table is
+every sealed value. Because of that, store the key copy apart from the
+database dump: one copy of the backup directory must not be enough to read
+both. `scripts/local-backup.sh` copies it to `master-key` and prints the
+restore order (dump, then key, then uploads). Rotating the master key is not
+supported (the key table is
 append-only): to move to a new master key, plan a rewrap of the wrapped keys as
 a separate maintenance step.
 

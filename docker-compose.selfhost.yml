@@ -63,6 +63,17 @@ services:
       - "127.0.0.1:${BACKEND_PORT:-${API_PORT:-${SERVER_PORT:-${PORT:-8080}}}}:8080"
     volumes:
       - backend_uploads:/app/data/uploads
+      # Optional: mount the local master key read-only instead of putting the
+      # key itself in .env. Set both in .env:
+      #   MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST=/absolute/host/path/to/data-key
+      #   MULTICA_DATA_KEY_MASTER_KEY_FILE=/run/secrets/multica_data_key
+      # Unset, the source falls back to /dev/null and the backend never reads
+      # it, so the default stack is unchanged. See
+      # docs/agent-secret-encryption.md.
+      - type: bind
+        source: ${MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST:-/dev/null}
+        target: /run/secrets/multica_data_key
+        read_only: true
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-multica}:${POSTGRES_PASSWORD:-multica}@postgres:5432/${POSTGRES_DB:-multica}?sslmode=disable
       DATABASE_MAX_CONNS: ${DATABASE_MAX_CONNS:-}

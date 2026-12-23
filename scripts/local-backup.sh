@@ -3,7 +3,8 @@
 #
 # Scope: PostgreSQL dump + attachment volume + the secrets needed to read them
 # (.env holds JWT_SECRET and the DB password; data_encryption_key rows are the
-# wrapped data keys). All three must be restored together or nothing decrypts.
+# wrapped data keys; the local master key file unwraps them). All of these must
+# be restored together or nothing decrypts.
 #
 #   ./scripts/local-backup.sh            # writes one timestamped set
 #   BACKUP_ROOT=/Volumes/other ./scripts/local-backup.sh
@@ -48,8 +49,30 @@ if [ -f .env ]; then
   install -m 600 .env "$DEST/env.backup"
 fi
 
+# The master key is not in the database: data_encryption_key only stores blobs
+# wrapped by it. Without this file every sealed agent env / MCP config stays
+# unreadable, so it is backed up with the dump - but it must be stored
+# separately from the dump, and the script says so below.
+MASTER_KEY_FILE="${MASTER_KEY_FILE:-${MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST:-}}"
+if [ -z "$MASTER_KEY_FILE" ] && [ -f .env ]; then
+  MASTER_KEY_FILE="$(sed -n 's/^MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST=//p' .env | tail -1)"
+fi
+if [ -n "$MASTER_KEY_FILE" ] && [ -f "$MASTER_KEY_FILE" ]; then
+  echo "    local master key: $MASTER_KEY_FILE"
+  install -m 600 "$MASTER_KEY_FILE" "$DEST/master-key"
+else
+  echo "    local master key: not configured (set MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST)"
+fi
+
 echo "==> manifest"
-( cd "$DEST" && shasum -a 256 db.dump data_encryption_key.dump uploads.tar.gz env.backup 2>/dev/null > SHA256SUMS )
+CHECKSUM_FILES="db.dump data_encryption_key.dump uploads.tar.gz"
+if [ -f "$DEST/env.backup" ]; then
+  CHECKSUM_FILES="$CHECKSUM_FILES env.backup"
+fi
+if [ -f "$DEST/master-key" ]; then
+  CHECKSUM_FILES="$CHECKSUM_FILES master-key"
+fi
+( cd "$DEST" && shasum -a 256 $CHECKSUM_FILES > SHA256SUMS )
 ( cd "$DEST" && ls -lh . )
 
 echo "==> prune older than ${KEEP_DAYS} days under $BACKUP_ROOT"
@@ -57,4 +80,11 @@ find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime "+$KEEP_DAYS" -print 
 
 echo
 echo "backup written to: $DEST"
+if [ -f "$DEST/master-key" ]; then
+  echo "WARNING: master-key + db.dump together decrypt every sealed agent secret."
+  echo "         Keep master-key on a different medium than db.dump: one copy of"
+  echo "         this directory must not be enough to read both."
+  echo "restore order:     db.dump -> master-key (as MULTICA_DATA_KEY_MASTER_KEY_FILE)"
+  echo "                   -> uploads.tar.gz -> start the backend"
+fi
 echo "restore drill:     ./scripts/local-restore-check.sh $DEST"
