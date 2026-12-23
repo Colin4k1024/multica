@@ -1,18 +1,33 @@
 # Reverse-proxy template for a two-subdomain self-hosted deployment
 # (decision plan §14 Q4: api. + app.).
 #
-# NOT ACTIVE: nothing in this repository loads this file, no certificate is
-# requested, and the compose stack does not run Caddy. Copy it next to your
-# Caddy, fill the placeholders, then align config as follows.
+# Enabled through docker-compose.proxy.yml (profile "proxy"); nothing pulls it
+# in by default, and no certificate is requested while the placeholders hold.
+# Domains and the ACME address come from .env; only the placeholders below are
+# defaults so the file parses without them.
 #
-#   brand.config.json : apiUrl = https://api.<domain>
-#                       wsUrl  = wss://api.<domain>/ws
-#                       appUrl = https://app.<domain>
-#   .env              : FRONTEND_ORIGIN       = https://app.<domain>
-#                       MULTICA_APP_URL      = https://app.<domain>
-#                       MULTICA_PUBLIC_URL   = https://api.<domain>
-#                       CORS_ALLOWED_ORIGINS = https://app.<domain>
-#                       COOKIE_DOMAIN        = (leave empty)
+# Switching from localhost to real domains takes three steps:
+#
+#   1. .env: API_DOMAIN, APP_DOMAIN, ACME_EMAIL, PROXY_HTTP_PORT/PROXY_HTTPS_PORT
+#      plus FRONTEND_ORIGIN       = https://app.<domain>
+#           MULTICA_APP_URL      = https://app.<domain>
+#           MULTICA_PUBLIC_URL   = https://api.<domain>
+#           CORS_ALLOWED_ORIGINS = https://app.<domain>
+#           COOKIE_DOMAIN        = (leave empty)
+#
+#   2. brand.config.json: apiUrl = https://api.<domain>
+#                         wsUrl  = wss://api.<domain>/ws
+#                         appUrl = https://app.<domain>
+#      then regenerate with `node scripts/brand/configure.mjs` and rebuild the
+#      images that embed the generated files: backend (deployment/generated.go),
+#      frontend (core/ui brand), and collab if its build reads them. Desktop and
+#      mobile need their own rebuild.
+#
+#   3. Enable TLS: change both site addresses from http://<domain> to <domain>
+#      (bare addresses make Caddy serve HTTPS), delete `auto_https off`, and
+#      uncomment the `tls` line in each site block once DNS resolves and the
+#      certificate decision is settled. Until then the proxy listens on :80
+#      only; the published :443 stays idle.
 #
 # Why the cookie stays unset: the session cookie is issued by the API host and
 # only ever sent back to that host. A parent-domain cookie is unnecessary here
@@ -20,22 +35,21 @@
 # api.<domain> cross-origin with credentials, which is why CORS_ALLOWED_ORIGINS
 # must list the app origin exactly (scheme + host, no trailing slash).
 #
-# Upstreams default to the compose service names, which is what a Caddy
-# container on the compose network needs. A Caddy running on the host instead
+# Upstreams default to the compose service names, which is what the Caddy
+# container on the compose network uses. A Caddy running on the host instead
 # must set:
 #   BACKEND_UPSTREAM=127.0.0.1:8080
 #   FRONTEND_UPSTREAM=127.0.0.1:3000
-#   COLLAB_UPSTREAM=127.0.0.1:8095   # only with COMPOSE_PROFILES=collab
 #
-# The placeholder domains are not real, so automatic HTTPS stays off; when DNS
-# and the certificate decision are settled, delete `auto_https off` and
-# uncomment the `tls` line in each site block.
+# /collab goes to the backend, not straight to the collab container: the
+# backend's /collab handler enforces the per-client socket cap and derives the
+# client IP for it, and the editors' ticket flow is minted through the API.
 {
 	auto_https off
 }
 
 # API origin: what browsers, desktop and mobile clients call.
-{$API_DOMAIN:api.example.invalid} {
+http://{$API_DOMAIN:api.example.invalid} {
 	encode zstd gzip
 
 	@api path /api /api/*
@@ -56,10 +70,12 @@
 		}
 	}
 
-	# Live doc co-editing (compose profile "collab", COLLAB_PORT=8095).
+	# Live doc co-editing. Routed through the backend so its socket cap and
+	# client-IP handling apply; the backend forwards to the collab container
+	# (compose profile "collab", COLLAB_PORT=8095).
 	@collab path /collab /collab/*
 	handle @collab {
-		reverse_proxy {$COLLAB_UPSTREAM:collab:8095} {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080} {
 			flush_interval -1
 			transport http {
 				read_timeout 0
@@ -82,7 +98,7 @@
 
 # App origin: the web UI only. It reaches the API through brand.apiUrl, so no
 # /api or /ws routes belong here.
-{$APP_DOMAIN:app.example.invalid} {
+http://{$APP_DOMAIN:app.example.invalid} {
 	encode zstd gzip
 
 	handle {

@@ -1,0 +1,45 @@
+# Reverse proxy. Started only with the "proxy" profile, so the default stack
+# keeps running on the loopback ports published in docker-compose.selfhost.yml:
+#   docker compose -f docker-compose.selfhost.yml -f docker-compose.proxy.yml \
+#     -f docker-compose.independent.yml --profile proxy up -d
+# Values come from .env (see .env.independent.example); deploy/Caddyfile holds
+# the routes and the rest of the switch procedure.
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2}
+    profiles: ["proxy"]
+    depends_on:
+      backend:
+        condition: service_started
+      frontend:
+        condition: service_started
+      # Optional: /collab is served by the backend, which needs the collab
+      # container only when the "collab" profile is on.
+      collab:
+        condition: service_started
+        required: false
+    ports:
+      # Published as-is: the container binds 80 so the site address works
+      # unchanged. Override the left side when another listener already holds
+      # it. 443 stays mapped out until TLS is enabled (uncomment when switching
+      # CADDY_CONFIG to the two-subdomain Caddyfile), so a plain-HTTP install
+      # exposes one port.
+      - "${PROXY_HTTP_PORT:-80}:80"
+      # - "${PROXY_HTTPS_PORT:-443}:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-api.example.invalid}
+      APP_DOMAIN: ${APP_DOMAIN:-app.example.invalid}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      BACKEND_UPSTREAM: backend:8080
+      FRONTEND_UPSTREAM: frontend:3000
+    volumes:
+      # CADDY_CONFIG picks the site shape: Caddyfile.lan serves plain HTTP on
+      # :80 for a LAN install; Caddyfile is the TLS-ready two-subdomain variant.
+      - ${CADDY_CONFIG:-./deploy/Caddyfile.lan}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,61 @@
+# Reverse proxy for a single-origin LAN deployment over plain HTTP.
+#
+# One listener on :80, routed by path only, so any device on the same network
+# can open http://<host-ip> with no DNS and no hosts-file entry. This is the
+# file the "proxy" profile mounts today; deploy/Caddyfile keeps the TLS-ready
+# two-subdomain variant, and switching to it later is a site-address change
+# plus a certificate, not a routing change.
+#
+#   brand.config.json : apiUrl = http://<host-ip>
+#                       wsUrl  = ws://<host-ip>/ws
+#                       appUrl = http://<host-ip>
+#   .env              : FRONTEND_ORIGIN, MULTICA_APP_URL, MULTICA_PUBLIC_URL
+#                       all = http://<host-ip>
+#
+# Upstreams are the compose service names; a host-installed Caddy sets
+# BACKEND_UPSTREAM=127.0.0.1:8080 and FRONTEND_UPSTREAM=127.0.0.1:3000.
+
+:80 {
+	encode zstd gzip
+
+	# API: same origin as the app, so browsers send no cross-origin requests.
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
+	# Realtime event stream. Caddy upgrades websockets without extra headers;
+	# the indefinite read timeout keeps idle streams from being cut.
+	@ws path /ws /ws/*
+	handle @ws {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	# Live doc co-editing. Routed through the backend so its socket cap and
+	# client-IP handling apply; the backend forwards to the collab container.
+	@collab path /collab /collab/*
+	handle @collab {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080} {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	@health path /health /readyz /healthz
+	handle @health {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM:frontend:3000}
+	}
+}
