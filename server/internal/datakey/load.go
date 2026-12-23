@@ -82,8 +82,13 @@ type Options struct {
 
 // Config is the parsed data key configuration.
 type Config struct {
+	// Provider is ProviderKMS or ProviderLocal: how the rows in
+	// data_encryption_key are unwrapped.
+	Provider       string
 	KMSKeyID       string
 	ReloadInterval time.Duration
+	// masterKey is the decoded local master key. Set only for ProviderLocal.
+	masterKey []byte
 }
 
 // ParseConfig reads the data key configuration. It returns (nil, nil) when
@@ -92,8 +97,25 @@ func ParseConfig(getenv func(string) string) (*Config, error) {
 	if getenv == nil {
 		getenv = os.Getenv
 	}
-	cfg := &Config{KMSKeyID: strings.TrimSpace(getenv(EnvKMSKeyID)), ReloadInterval: defaultReloadInterval}
-	if cfg.KMSKeyID == "" {
+	cfg := &Config{ReloadInterval: defaultReloadInterval}
+	kmsKeyID := strings.TrimSpace(getenv(EnvKMSKeyID))
+	localConfigured := strings.TrimSpace(getenv(EnvMasterKey)) != "" ||
+		strings.TrimSpace(getenv(EnvMasterKeyFile)) != ""
+	switch {
+	case kmsKeyID != "" && localConfigured:
+		return nil, fmt.Errorf("datakey: set either %s or %s/%s, not both",
+			EnvKMSKeyID, EnvMasterKey, EnvMasterKeyFile)
+	case kmsKeyID != "":
+		cfg.Provider = ProviderKMS
+		cfg.KMSKeyID = kmsKeyID
+	case localConfigured:
+		cfg.Provider = ProviderLocal
+		key, err := loadMasterKey(getenv)
+		if err != nil {
+			return nil, err
+		}
+		cfg.masterKey = key
+	default:
 		return nil, nil
 	}
 	if raw := strings.TrimSpace(getenv(EnvReloadInterval)); raw != "" {
@@ -120,29 +142,77 @@ func Load(ctx context.Context, opts Options) (*Keyring, error) {
 	if err != nil || cfg == nil {
 		return nil, err
 	}
+	defer clear(cfg.masterKey)
 	if opts.Store == nil {
 		return nil, errors.New("datakey: no key store")
 	}
-	newKMS := opts.NewKMS
-	if newKMS == nil {
-		newKMS = defaultKMS
-	}
-	client, err := newKMS(ctx)
+	unwrapper, err := newUnwrapper(ctx, cfg, opts.NewKMS)
 	if err != nil {
-		return nil, fmt.Errorf("datakey: build KMS client: %w", err)
+		return nil, err
 	}
 	k := newKeyring()
 	k.loader = &loader{
-		store:    opts.Store,
-		kms:      client,
-		kmsKeyID: cfg.KMSKeyID,
-		interval: cfg.ReloadInterval,
-		retry:    retryInterval,
+		store:     opts.Store,
+		unwrapper: unwrapper,
+		interval:  cfg.ReloadInterval,
+		retry:     retryInterval,
 	}
 	if err := k.loader.reload(ctx, k, true); err != nil {
 		return nil, err
 	}
 	return k, nil
+}
+
+// newUnwrapper builds the unwrapper the configuration names. newKMS is only
+// called for the KMS provider, so a local deployment never touches the AWS
+// SDK credential chain.
+func newUnwrapper(ctx context.Context, cfg *Config, newKMS func(context.Context) (KMSDecrypter, error)) (keyUnwrapper, error) {
+	switch cfg.Provider {
+	case ProviderLocal:
+		master, err := newMasterKey(cfg.masterKey)
+		if err != nil {
+			return nil, err
+		}
+		return localUnwrapper{master: master}, nil
+	case ProviderKMS:
+		if newKMS == nil {
+			newKMS = defaultKMS
+		}
+		client, err := newKMS(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("datakey: build KMS client: %w", err)
+		}
+		return kmsUnwrapper{client: client, keyID: cfg.KMSKeyID}, nil
+	default:
+		return nil, fmt.Errorf("datakey: unknown provider %q", cfg.Provider)
+	}
+}
+
+// keyUnwrapper turns one wrapped row into its plaintext data key.
+type keyUnwrapper interface {
+	unwrap(ctx context.Context, id uint32, wrapped []byte) ([]byte, error)
+}
+
+type kmsUnwrapper struct {
+	client KMSDecrypter
+	keyID  string
+}
+
+func (u kmsUnwrapper) unwrap(ctx context.Context, id uint32, wrapped []byte) ([]byte, error) {
+	out, err := u.client.Decrypt(ctx, &kms.DecryptInput{
+		CiphertextBlob:    wrapped,
+		KeyId:             aws.String(u.keyID),
+		EncryptionContext: KMSEncryptionContext(id),
+	})
+	if err != nil {
+		// The SDK error names the operation and the AWS error code, never the
+		// blob or the plaintext.
+		return nil, fmt.Errorf("datakey: KMS Decrypt of data key %d failed: %w", id, err)
+	}
+	if out == nil {
+		return nil, fmt.Errorf("datakey: KMS Decrypt of data key %d returned no plaintext", id)
+	}
+	return out.Plaintext, nil
 }
 
 // Run polls the key table until ctx is done, so every process picks up a key
@@ -178,11 +248,10 @@ func (k *Keyring) Reload(ctx context.Context) error {
 }
 
 type loader struct {
-	store    KeyStore
-	kms      KMSDecrypter
-	kmsKeyID string
-	interval time.Duration
-	retry    time.Duration
+	store     KeyStore
+	unwrapper keyUnwrapper
+	interval  time.Duration
+	retry     time.Duration
 
 	mu             sync.Mutex // serialises reloads
 	lastMissReload time.Time
@@ -298,24 +367,15 @@ func (l *loader) unwrap(ctx context.Context, id uint32, wrapped []byte) (*secret
 	if len(wrapped) == 0 {
 		return nil, fmt.Errorf("datakey: data key %d has no wrapped key", id)
 	}
-	out, err := l.kms.Decrypt(ctx, &kms.DecryptInput{
-		CiphertextBlob:    wrapped,
-		KeyId:             aws.String(l.kmsKeyID),
-		EncryptionContext: KMSEncryptionContext(id),
-	})
+	plaintext, err := l.unwrapper.unwrap(ctx, id, wrapped)
 	if err != nil {
-		// The SDK error names the operation and the AWS error code, never the
-		// blob or the plaintext.
-		return nil, fmt.Errorf("datakey: KMS Decrypt of data key %d failed: %w", id, err)
+		return nil, err
 	}
-	if out == nil {
-		return nil, fmt.Errorf("datakey: KMS Decrypt of data key %d returned no plaintext", id)
+	defer clear(plaintext)
+	if len(plaintext) != secretbox.KeySize {
+		return nil, fmt.Errorf("datakey: data key %d must be %d bytes, got %d", id, secretbox.KeySize, len(plaintext))
 	}
-	defer clear(out.Plaintext)
-	if len(out.Plaintext) != secretbox.KeySize {
-		return nil, fmt.Errorf("datakey: data key %d must be %d bytes, got %d", id, secretbox.KeySize, len(out.Plaintext))
-	}
-	return secretbox.New(out.Plaintext)
+	return secretbox.New(plaintext)
 }
 
 func defaultKMS(ctx context.Context) (KMSDecrypter, error) {

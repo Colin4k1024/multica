@@ -2,7 +2,10 @@
 // that carry credentials (agent custom_env, custom_args, mcp_config and the
 // workspace MCP library), and reports how many are stored each way.
 //
-//	agent_secrets status     counts only, per data key; needs no KMS access
+//	agent_secrets status     counts only, per data key; needs no key provider
+//	agent_secrets create-key add a data key wrapped by the local master key
+//	                         (MULTICA_DATA_KEY_MASTER_KEY[_FILE]); not needed in
+//	                         a KMS deployment, where the key service adds rows
 //	agent_secrets encrypt    seal every plaintext value with the newest key in
 //	                         data_encryption_key (run once after the first key
 //	                         is added)
@@ -23,6 +26,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"math"
 	"os"
 	"os/signal"
 	"sort"
@@ -52,7 +56,7 @@ func run(args []string) error {
 	fs := flag.NewFlagSet("agent_secrets", flag.ContinueOnError)
 	batch := fs.Int("batch", 200, "rows per batch")
 	fs.Usage = func() {
-		fmt.Fprintln(fs.Output(), "usage: agent_secrets [--batch N] status|encrypt|reencrypt|decrypt")
+		fmt.Fprintln(fs.Output(), "usage: agent_secrets [--batch N] status|create-key|encrypt|reencrypt|decrypt")
 	}
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -68,7 +72,7 @@ func run(args []string) error {
 		"decrypt":   agentsecret.Decrypt,
 	}
 	dir, known := dirs[command]
-	if command != "status" && !known {
+	if command != "status" && command != "create-key" && !known {
 		fs.Usage()
 		return fmt.Errorf("unknown command %q", command)
 	}
@@ -92,16 +96,21 @@ func run(args []string) error {
 	if command == "status" {
 		return printStatus(ctx, queries)
 	}
+	if command == "create-key" {
+		return createDataKey(ctx, pool)
+	}
 
 	codec, err := agentsecret.Load(ctx, datakey.Options{Store: queries})
 	if err != nil {
 		return err
 	}
 	if codec == nil {
-		return errors.New("data key encryption is not configured (" + datakey.EnvKMSKeyID + " is not set)")
+		return errors.New("data key encryption is not configured (set " + datakey.EnvKMSKeyID +
+			", " + datakey.EnvMasterKey + " or " + datakey.EnvMasterKeyFile + ")")
 	}
 	if dir != agentsecret.Decrypt && !codec.HasKey() {
-		return errors.New("the data_encryption_key table has no usable key; the key service must add one first")
+		return errors.New("the data_encryption_key table has no usable key; add one first " +
+			"(agent_secrets create-key with the local provider, or the key service with KMS)")
 	}
 	slog.Info("agent_secrets "+command+" started", "keys", codec.KeyCount(), "target_key_id", codec.LatestKeyID())
 	report, err := agentsecret.Backfill(ctx, queries, codec, dir, int32(*batch))
@@ -125,6 +134,33 @@ func logReport(command string, report agentsecret.BackfillReport) {
 		c := report[agentsecret.Field(field)]
 		slog.Info("agent_secrets "+command, "field", field, "changed", c.Changed, "raced", c.Raced, "failed", c.Failed)
 	}
+}
+
+// createDataKey adds one row to data_encryption_key, wrapped by the local
+// master key. The API server only reads this table; in a KMS deployment the
+// external key service adds the rows, so this command only works for the local
+// provider. The new id is the current maximum plus one, and a key this
+// process cannot unwrap again is never inserted; rerunning after a failed
+// insert is safe.
+func createDataKey(ctx context.Context, pool *pgxpool.Pool) error {
+	var current int64
+	if err := pool.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM data_encryption_key`).Scan(&current); err != nil {
+		return fmt.Errorf("read the newest data key id: %w", err)
+	}
+	if current >= math.MaxInt32 {
+		return errors.New("data key ids are exhausted")
+	}
+	id := uint32(current) + 1
+	wrapped, err := datakey.WrapDataKey(datakey.Options{}, id)
+	if err != nil {
+		return err
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO data_encryption_key (id, wrapped_key) VALUES ($1, $2)`, int32(id), wrapped); err != nil {
+		return fmt.Errorf("insert data key %d: %w", id, err)
+	}
+	slog.Info("data key created", "key_id", id)
+	return nil
 }
 
 func printStatus(ctx context.Context, q *db.Queries) error {

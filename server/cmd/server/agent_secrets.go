@@ -72,8 +72,9 @@ func loadAgentSecretsWith(ctx context.Context, opts datakey.Options, state agent
 		return nil, fmt.Errorf("check stored agent settings: %w", err)
 	}
 	if keys > 0 || sealed {
-		return nil, errors.New("the database holds agent secret keys or encrypted agent settings but " +
-			datakey.EnvKMSKeyID + " is not set")
+		return nil, errors.New("the database holds agent secret keys or encrypted agent settings but no data key " +
+			"provider is configured (set " + datakey.EnvKMSKeyID + ", " + datakey.EnvMasterKey +
+			" or " + datakey.EnvMasterKeyFile + ")")
 	}
 	slog.Warn("agent secret encryption is not configured: agent env, args and MCP config are stored unencrypted")
 	return nil, nil
@@ -107,8 +108,9 @@ func watchForDataKeys(ctx context.Context, counter dataKeyCounter, interval time
 				continue
 			}
 			if n > 0 {
-				slog.Error("the data key table now holds keys but " + datakey.EnvKMSKeyID +
-					" is not set: shutting down so this replica cannot keep writing plaintext")
+				slog.Error("the data key table now holds keys but no data key provider is configured (" +
+					datakey.EnvKMSKeyID + ", " + datakey.EnvMasterKey + " or " + datakey.EnvMasterKeyFile +
+					"): shutting down so this replica cannot keep writing plaintext")
 				shutdown()
 				return
 			}

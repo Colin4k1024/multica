@@ -60,12 +60,14 @@ Os limites de conexão do primário e da réplica são independentes. Calcule a 
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `MULTICA_VERIFICATION_CODE_SECRET` | vazio (derivado de `JWT_SECRET`) | Segredo dedicado opcional para resumos HMAC-SHA256 dos códigos de verificação por e-mail; quando vazio, uma chave de 32 bytes separada por domínio é derivada de `JWT_SECRET` via HKDF-SHA256 |
+| `MULTICA_DATA_KEY_MASTER_KEY_FILE` | vazio | Ativa o provedor de chave mestra local (sem AWS KMS): caminho de um arquivo com a chave mestra de 32 bytes (base64 ou bytes brutos) que embrulha as linhas de `data_encryption_key`. Defina esta ou `MULTICA_DATA_KEY_MASTER_KEY`, nunca junto com `MULTICA_DATA_KEY_KMS_KEY_ID` |
+| `MULTICA_DATA_KEY_MASTER_KEY` | vazio | A mesma chave mestra embutida, em base64 |
 | `MULTICA_DATA_KEY_KMS_KEY_ID` | vazio (texto simples) | Ativa a criptografia em repouso AES-256-GCM para `custom_env`, `custom_args`, `mcp_config` de agentes, configurações de servidores MCP do espaço de trabalho e overlays MCP por execução, fixando o ARN da chave AWS KMS usada para desembrulhar as linhas de `data_encryption_key`. Quando vazia, mantém armazenamento em texto simples com aviso na inicialização (recusa iniciar se já existirem chaves ou valores criptografados) |
 | `MULTICA_DATA_KEY_RELOAD_INTERVAL` | `1h` | Duração no formato Go (mínimo `1m`) para consultar `data_encryption_key` em busca de novas chaves |
 | `MULTICA_AGENT_SECRET_WRITE_MODE` | `sealed` | `sealed` ou `plaintext`; `plaintext` continua lendo valores criptografados e serve como modo de escrita para rollback |
 | `MULTICA_ALLOW_PROCESS_DUMP` | `false` | Defina como `true` para desativar a proteção de inicialização no Linux (desabilitação de core dumps e marcação do processo como non-dumpable); apenas para depuração |
 
-A adição de chaves de dados protegidas por KMS, rotação, rollout e rollback (`./agent_secrets encrypt|reencrypt|decrypt|status`) estão documentados em `docs/agent-secret-encryption.md` no repositório.
+A adição de chaves de dados (embrulhadas por KMS ou pela chave mestra local), rotação, rollout e rollback (`./agent_secrets create-key|encrypt|reencrypt|decrypt|status`) estão documentados em `docs/agent-secret-encryption.md` no repositório.
 
 ## URLs públicas e acesso pelo navegador
 

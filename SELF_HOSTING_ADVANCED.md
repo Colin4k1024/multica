@@ -377,19 +377,27 @@ Agent environment variables, custom launch arguments and MCP server configs
 often hold API keys. By default they are stored as plain JSON and the backend
 logs a warning at startup.
 
-To store them encrypted (AES-256-GCM), the backend needs AWS KMS: data keys
-live in the `data_encryption_key` table wrapped by a KMS key, and the backend
-unwraps them with `kms:Decrypt`. Set `MULTICA_DATA_KEY_KMS_KEY_ID` to the KMS
-key ARN, add a data key to the table, then encrypt the settings that already
-exist:
+To store them encrypted (AES-256-GCM), the backend needs one data key provider.
+A self-hosted deployment normally uses the local master key: it wraps the data
+keys kept in the `data_encryption_key` table and never calls a cloud service.
+Point `MULTICA_DATA_KEY_MASTER_KEY_FILE` at a file holding a base64-encoded
+32-byte key (or set `MULTICA_DATA_KEY_MASTER_KEY` to the value itself), add the
+first data key, then encrypt the settings that already exist:
 
 ```bash
+head -c 32 /dev/urandom | base64 > data-key.txt   # back this file up with the database
+docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets create-key
 docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets encrypt
 docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets status
 ```
 
+AWS KMS is still supported: set `MULTICA_DATA_KEY_KMS_KEY_ID` instead and have
+your key service insert the rows. Set only one provider — configuring both is a
+startup error. `agent_secrets create-key` wraps keys with the local master key
+only; it refuses to run when KMS is configured.
+
 `agent_secrets` prints counts only and is safe to rerun. Once the table holds a
-key or any value is encrypted, the backend refuses to start without the KMS
+key or any value is encrypted, the backend refuses to start without a provider
 configuration. To go back to a release older than this feature, run
 `./agent_secrets decrypt` first. Adding keys, rotation and rollback are
 described in [docs/agent-secret-encryption.md](docs/agent-secret-encryption.md).
