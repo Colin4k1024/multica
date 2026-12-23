@@ -380,16 +380,40 @@ logs a warning at startup.
 To store them encrypted (AES-256-GCM), the backend needs one data key provider.
 A self-hosted deployment normally uses the local master key: it wraps the data
 keys kept in the `data_encryption_key` table and never calls a cloud service.
-Point `MULTICA_DATA_KEY_MASTER_KEY_FILE` at a file holding a base64-encoded
-32-byte key (or set `MULTICA_DATA_KEY_MASTER_KEY` to the value itself), add the
-first data key, then encrypt the settings that already exist:
+
+Keep the master key outside the repository. `docker-compose.selfhost.yml`
+mounts it read-only at `/run/secrets/multica_data_key` when
+`MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST` is set, and the backend reads it
+through `MULTICA_DATA_KEY_MASTER_KEY_FILE`. (`MULTICA_DATA_KEY_MASTER_KEY` is
+the inline alternative; it puts the key in the process environment, so the
+mount is preferable.)
 
 ```bash
-head -c 32 /dev/urandom | base64 > data-key.txt   # back this file up with the database
-docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets create-key
+mkdir -p "$HOME/.config/multica" && chmod 700 "$HOME/.config/multica"
+openssl rand -base64 32 > "$HOME/.config/multica/data-key"
+chmod 600 "$HOME/.config/multica/data-key"
+
+# .env — absolute host path, plus the path inside the container
+# MULTICA_DATA_KEY_MASTER_KEY_FILE_HOST=/Users/you/.config/multica/data-key
+# MULTICA_DATA_KEY_MASTER_KEY_FILE=/run/secrets/multica_data_key
+
+# Add the first data key before the API starts serving, then restart so the
+# server loads the key from the table (it only reloads on a poll otherwise).
+docker compose -f docker-compose.selfhost.yml run --rm --no-deps \
+  --entrypoint ./agent_secrets backend create-key
+docker compose -f docker-compose.selfhost.yml up -d backend
+
+# Seal the settings that already exist, then confirm nothing is left plaintext.
 docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets encrypt
 docker compose -f docker-compose.selfhost.yml exec backend ./agent_secrets status
 ```
+
+The master key is not in the database: `data_encryption_key` only stores blobs
+wrapped by it. Back it up separately from the database dump — one copy of the
+backup directory must not be enough to read both (see
+`scripts/local-backup.sh`) — and restore it before the backend starts. A wrong
+or missing key makes the backend refuse to start instead of falling back to
+plaintext.
 
 AWS KMS is still supported: set `MULTICA_DATA_KEY_KMS_KEY_ID` instead and have
 your key service insert the rows. Set only one provider — configuring both is a
@@ -401,6 +425,66 @@ key or any value is encrypted, the backend refuses to start without a provider
 configuration. To go back to a release older than this feature, run
 `./agent_secrets decrypt` first. Adding keys, rotation and rollback are
 described in [docs/agent-secret-encryption.md](docs/agent-secret-encryption.md).
+
+### Changing Addresses After the First Build
+
+The browser-facing API and WebSocket addresses are runtime settings; everything
+in `brand.config.json` is compiled in.
+
+**Web API and WebSocket addresses.** The frontend container resolves
+`NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` on every request: the root layout
+(`apps/web/app/layout.tsx`) reads them through `apps/web/config/runtime-urls.ts`
+and passes the result into the page. A new host name or IP is therefore an
+`.env` edit plus a container recreate — no `next build`, no new image:
+
+```bash
+# .env — the backend origin (scheme, host, port), never a path
+NEXT_PUBLIC_API_URL=http://10.0.0.12:8081
+NEXT_PUBLIC_WS_URL=ws://10.0.0.12:8081/ws
+
+docker compose -f docker-compose.selfhost.yml up -d --force-recreate frontend
+```
+
+Leave both empty to keep the browser on the page's own origin (see
+[Same Origin](#same-origin-recommended) below). The backend's own view of the
+address — `FRONTEND_ORIGIN`, `MULTICA_APP_URL`, `MULTICA_PUBLIC_URL`,
+`CORS_ALLOWED_ORIGINS` — is read at startup, so recreate `backend` too.
+
+**Brand name, links, and the server address clients display.**
+`brand.config.json` is code, not configuration an image reads: `pnpm
+brand:generate` writes it into `server/internal/deployment/generated.go`
+(backend display copy, email templates, the CLI's defaults and link policy) and
+into the Web, documentation, desktop and mobile bundles
+(`packages/core/brand/generated.ts`, `packages/ui/lib/brand.generated.ts`,
+`apps/desktop/src/shared/brand.generated.ts`,
+`apps/mobile/lib/brand.generated.ts`). Changing the displayed name, a link, or
+the address a client offers in its setup screen therefore takes a regenerate and
+a rebuild of everything that carries the generated copy:
+
+```bash
+pnpm brand:generate
+
+# rebuild the backend and frontend from the current checkout, then recreate them
+docker compose -f docker-compose.selfhost.yml \
+  -f docker-compose.selfhost.build.yml build backend frontend
+docker compose -f docker-compose.selfhost.yml up -d
+
+# desktop and mobile clients keep the values they were built with: rebuild and
+# reinstall them, or they keep showing the old name and addresses
+```
+
+Environment variables do not rebrand a prebuilt image: names, links, icons and
+the default service addresses stay exactly as the image was built. `pnpm
+brand:check` fails when the generated files are stale.
+
+**Building the frontend image needs Google Fonts.** `apps/web/app/layout.tsx`
+loads Inter, Geist Mono, JetBrains Mono and Source Serif 4 through
+`next/font/google`, so `next build` in `Dockerfile.web` downloads them from
+`fonts.googleapis.com` (and the binaries from `fonts.gstatic.com`). A build host
+that cannot reach them stops at the first face with `next/font: Failed to fetch
+… from Google Fonts` — the same error a local `pnpm --filter @multica/web build`
+reports. Give the build network access to those hosts instead of changing the
+font source.
 
 ### WeCom frame tracing
 
