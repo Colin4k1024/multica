@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"github.com/multica-ai/multica/server/internal/cli"
 	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
@@ -51,6 +52,12 @@ type mcpBridgeConfig struct {
 }
 
 func runMCPBridge(cmd *cobra.Command, _ []string) error {
+	// Refuse an explicit upstream address before resolution: normalizeAPIBaseURL
+	// would drop it and the bridge would silently fall back to whatever server
+	// the profile names, although the operator asked for the upstream API.
+	if explicit := strings.TrimSpace(cli.FlagOrEnv(cmd, "server-url", "MULTICA_SERVER_URL", "")); isOfficialMCPBridgeServer(explicit) {
+		return officialMCPBridgeServerError(explicit)
+	}
 	serverURL := strings.TrimSpace(resolveServerURL(cmd))
 	if serverURL == "" {
 		return fmt.Errorf("%s", deployment.Text("no Multica server URL configured; run 'multica login' or set MULTICA_SERVER_URL"))
@@ -71,11 +78,36 @@ func runMCPBridge(cmd *cobra.Command, _ []string) error {
 		workspaceFlag = strings.TrimSpace(resolveWorkspaceID(cmd))
 	}
 
-	cfg := buildMCPBridgeConfig(serverURL, token, workspaceFlag, version, nil)
+	cfg, err := buildMCPBridgeConfig(serverURL, token, workspaceFlag, version, nil)
+	if err != nil {
+		return err
+	}
 	return serveMCPStdio(cmd.Context(), os.Stdin, os.Stdout, os.Stderr, cfg)
 }
 
-func buildMCPBridgeConfig(serverURL, token, workspaceSelector, clientVersion string, httpClient *http.Client) mcpBridgeConfig {
+// isOfficialMCPBridgeServer reports whether raw names the upstream API in a
+// deployment that must not talk to it.
+func isOfficialMCPBridgeServer(raw string) bool {
+	return deployment.Independent() && deployment.IsOfficial(strings.TrimSpace(raw))
+}
+
+func officialMCPBridgeServerError(raw string) error {
+	return fmt.Errorf(
+		"refusing to bridge MCP to the upstream API at %s: this is an independent deployment; pass your own server URL via --server-url or MULTICA_SERVER_URL",
+		raw)
+}
+
+// buildMCPBridgeConfig resolves the bridge endpoint. An independent deployment
+// refuses an official API address outright: normalizeAPIBaseURL would drop the
+// host, leaving a relative endpoint that only fails when the first request is
+// sent, which is much harder to diagnose than a startup error. Custom hosts,
+// localhost and relative addresses keep their existing semantics.
+func buildMCPBridgeConfig(serverURL, token, workspaceSelector, clientVersion string, httpClient *http.Client) (mcpBridgeConfig, error) {
+	raw := strings.TrimSpace(serverURL)
+	if isOfficialMCPBridgeServer(raw) {
+		return mcpBridgeConfig{}, officialMCPBridgeServerError(raw)
+	}
+
 	base := strings.TrimRight(normalizeAPIBaseURL(serverURL), "/")
 	endpoint := base + "/mcp"
 	wsHeader := ""
@@ -101,7 +133,7 @@ func buildMCPBridgeConfig(serverURL, token, workspaceSelector, clientVersion str
 		WorkspaceHeader: wsHeader,
 		ClientVersion:   clientVersion,
 		HTTPClient:      httpClient,
-	}
+	}, nil
 }
 
 func serveMCPStdio(ctx context.Context, in io.Reader, out io.Writer, errOut io.Writer, cfg mcpBridgeConfig) error {

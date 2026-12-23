@@ -18,6 +18,7 @@ https://api.multica.ai/w/<workspace-slug>/mcp
 - `/w/<workspace-slug>/mcp` 경로는 연결을 단일 워크스페이스에 고정합니다(권장).
 - `/mcp` 경로는 브라우저 승인 화면에서 워크스페이스를 선택할 수 있습니다.
 - 자체 호스팅 환경에서는 `https://api.multica.ai` 를 공개 URL(`MULTICA_PUBLIC_URL` 또는 단일 도메인 웹 주소)로 바꿔 주세요.
+- 독립 배포(백엔드가 `api.multica.ai` 가 아닌 빌드)에서는 `multica mcp --server-url https://api.multica.ai` 가 명시적 오류로 거부됩니다. `--server-url` 또는 `MULTICA_SERVER_URL` 로 자체 서버 URL을 지정하세요.
 
 ## OAuth 2.1로 연결하기 (권장)
 

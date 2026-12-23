@@ -18,6 +18,7 @@ https://api.multica.ai/w/<workspace-slug>/mcp
 - `/w/<workspace-slug>/mcp` 會將連線鎖定於單一工作區（建議）。
 - `/mcp` 可在瀏覽器授權確認頁中選擇目標工作區。
 - 自託管實例請將 `https://api.multica.ai` 替換為你的對外存取網址（`MULTICA_PUBLIC_URL` 或單一網域 Web 網址）。
+- 獨立部署（後端不是 `api.multica.ai` 的建置）下，`multica mcp --server-url https://api.multica.ai` 會直接報錯：請透過 `--server-url` 或 `MULTICA_SERVER_URL` 傳入自有伺服器位址。
 
 ## 透過 OAuth 2.1 免金鑰連線（建議）
 

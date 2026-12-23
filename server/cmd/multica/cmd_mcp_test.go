@@ -9,10 +9,18 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/multica-ai/multica/server/internal/deployment"
 )
 
 func TestBuildMCPBridgeConfig(t *testing.T) {
-	cfgSlug := buildMCPBridgeConfig("https://api.multica.ai/", "mul_abc", "acme", "1.2.3", nil)
+	// URL composition against the upstream API. The independent-deployment
+	// rejection of official hosts is covered separately below.
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "upstream")
+	cfgSlug, err := buildMCPBridgeConfig("https://api.multica.ai/", "mul_abc", "acme", "1.2.3", nil)
+	if err != nil {
+		t.Fatalf("buildMCPBridgeConfig(slug): %v", err)
+	}
 	if cfgSlug.EndpointURL != "https://api.multica.ai/w/acme/mcp" {
 		t.Fatalf("slug EndpointURL = %q, want /w/acme/mcp", cfgSlug.EndpointURL)
 	}
@@ -21,12 +29,104 @@ func TestBuildMCPBridgeConfig(t *testing.T) {
 	}
 
 	wsUUID := "a05b0e10-ee7a-4603-a72d-a548b2390cb2"
-	cfgUUID := buildMCPBridgeConfig("https://api.multica.ai", "mul_abc", wsUUID, "1.2.3", nil)
+	cfgUUID, err := buildMCPBridgeConfig("https://api.multica.ai", "mul_abc", wsUUID, "1.2.3", nil)
+	if err != nil {
+		t.Fatalf("buildMCPBridgeConfig(uuid): %v", err)
+	}
 	if cfgUUID.EndpointURL != "https://api.multica.ai/mcp" {
 		t.Fatalf("uuid EndpointURL = %q, want /mcp", cfgUUID.EndpointURL)
 	}
 	if cfgUUID.WorkspaceHeader != wsUUID {
 		t.Fatalf("uuid WorkspaceHeader = %q, want %q", cfgUUID.WorkspaceHeader, wsUUID)
+	}
+}
+
+// mustBuildMCPBridgeConfig is for tests whose subject is the stdio bridge, not
+// the endpoint policy: a construction error is a test failure.
+func mustBuildMCPBridgeConfig(t *testing.T, serverURL, token, workspaceSelector, clientVersion string, httpClient *http.Client) mcpBridgeConfig {
+	t.Helper()
+	cfg, err := buildMCPBridgeConfig(serverURL, token, workspaceSelector, clientVersion, httpClient)
+	if err != nil {
+		t.Fatalf("buildMCPBridgeConfig(%q): %v", serverURL, err)
+	}
+	return cfg
+}
+
+// An independent deployment refuses the upstream API outright. Silently
+// dropping the host would leave a relative endpoint that only fails when the
+// first MCP request is sent.
+func TestBuildMCPBridgeConfigRejectsOfficialServerInIndependentMode(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv("MULTICA_SERVER_URL", "")
+
+	for _, official := range []string{
+		"https://api.multica.ai/",
+		"https://multica.ai",
+		"https://multica.ai/team",
+		"http://api.multica.ai:8080",
+	} {
+		cfg, err := buildMCPBridgeConfig(official, "mul_abc", "acme", "1.2.3", nil)
+		if err == nil {
+			t.Fatalf("%s: buildMCPBridgeConfig() succeeded; want an explicit refusal", official)
+		}
+		if cfg.EndpointURL != "" || cfg.Token != "" || cfg.WorkspaceHeader != "" {
+			t.Fatalf("%s: config = %+v; want the zero value when refusing", official, cfg)
+		}
+		want := "refusing to bridge MCP to the upstream API at " + official
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("%s: error = %q, want it to name the refused URL", official, err.Error())
+		}
+		for _, hint := range []string{"independent deployment", "--server-url", "MULTICA_SERVER_URL"} {
+			if !strings.Contains(err.Error(), hint) {
+				t.Fatalf("%s: error = %q, want %q guidance", official, err.Error(), hint)
+			}
+		}
+		if strings.Contains(err.Error(), "mul_abc") {
+			t.Fatalf("%s: error leaked the token: %q", official, err.Error())
+		}
+	}
+}
+
+// The command path must surface the refusal too: an explicit upstream address
+// in --server-url/MULTICA_SERVER_URL is otherwise resolved away and the bridge
+// falls back to the configured profile server.
+func TestRunMCPBridgeRejectsOfficialServer(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv("MULTICA_SERVER_URL", "https://api.multica.ai/ws")
+	redirectTestHome(t, t.TempDir())
+
+	err := runMCPBridge(testCmd(), nil)
+	if err == nil {
+		t.Fatal("runMCPBridge() succeeded with an upstream server URL")
+	}
+	if !strings.Contains(err.Error(), "refusing to bridge MCP to the upstream API at https://api.multica.ai/ws") {
+		t.Fatalf("runMCPBridge() = %v, want the upstream refusal", err)
+	}
+}
+
+// The refusal is specific to upstream hosts: an independent deployment still
+// bridges to its own domain, to localhost and to relative addresses.
+func TestBuildMCPBridgeConfigAllowsOwnServerInIndependentMode(t *testing.T) {
+	t.Setenv("MULTICA_DEPLOYMENT_MODE", "independent")
+	t.Setenv("MULTICA_SERVER_URL", "")
+
+	for _, tc := range []struct {
+		serverURL string
+		want      string
+	}{
+		{"https://mcp.example.internal/", "https://mcp.example.internal/w/acme/mcp"},
+		{"http://127.0.0.1:8080", "http://127.0.0.1:8080/w/acme/mcp"},
+		{"/mcp-base", "/mcp-base/w/acme/mcp"},
+	} {
+		t.Run(tc.serverURL, func(t *testing.T) {
+			cfg, err := buildMCPBridgeConfig(tc.serverURL, "mul_abc", "acme", "1.2.3", nil)
+			if err != nil {
+				t.Fatalf("buildMCPBridgeConfig(%q): %v", tc.serverURL, err)
+			}
+			if cfg.EndpointURL != tc.want {
+				t.Fatalf("EndpointURL = %q, want %q", cfg.EndpointURL, tc.want)
+			}
+		})
 	}
 }
 
@@ -61,7 +161,7 @@ func TestServeMCPStdio_ForwardsRequestsAndNotifications(t *testing.T) {
 
 	var out, errOut bytes.Buffer
 	wsUUID := "a05b0e10-ee7a-4603-a72d-a548b2390cb2"
-	cfg := buildMCPBridgeConfig(srv.URL, "mul_secret_token", wsUUID, "0.9.0", srv.Client())
+	cfg := mustBuildMCPBridgeConfig(t, srv.URL, "mul_secret_token", wsUUID, "0.9.0", srv.Client())
 	if err := serveMCPStdio(context.Background(), strings.NewReader(input), &out, &errOut, cfg); err != nil {
 		t.Fatalf("serveMCPStdio: %v", err)
 	}
@@ -94,7 +194,7 @@ func TestServeMCPStdio_SynthesizesJSONRPCErrorOnHTTPFailure(t *testing.T) {
 	defer srv.Close()
 
 	var out, errOut bytes.Buffer
-	cfg := buildMCPBridgeConfig(srv.URL, "mul_bad_token", "acme", "0.9.0", srv.Client())
+	cfg := mustBuildMCPBridgeConfig(t, srv.URL, "mul_bad_token", "acme", "0.9.0", srv.Client())
 	if err := serveMCPStdio(context.Background(), strings.NewReader(`{"jsonrpc":"2.0","id":"req-7","method":"tools/list"}`+"\n"), &out, &errOut, cfg); err != nil {
 		t.Fatalf("serveMCPStdio: %v", err)
 	}
@@ -109,7 +209,7 @@ func TestServeMCPStdio_SynthesizesJSONRPCErrorOnHTTPFailure(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &resp); err != nil {
 		t.Fatalf("unmarshal synthesized error: %v (raw: %s)", err, out.String())
 	}
-	if resp.ID != "req-7" || resp.Error.Code != -32000 || resp.Error.Message != "Multica MCP error (HTTP 401): invalid token" {
+	if resp.ID != "req-7" || resp.Error.Code != -32000 || resp.Error.Message != deployment.Name()+" MCP error (HTTP 401): invalid token" {
 		t.Fatalf("unexpected error response: %+v", resp)
 	}
 	if strings.Contains(out.String(), "mul_bad_token") || strings.Contains(errOut.String(), "mul_bad_token") {
@@ -119,11 +219,12 @@ func TestServeMCPStdio_SynthesizesJSONRPCErrorOnHTTPFailure(t *testing.T) {
 
 func TestServeMCPStdio_ResponseFraming(t *testing.T) {
 	const (
-		ok         = `{"jsonrpc":"2.0","id":"req-1","result":{}}`
-		invalid    = `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"invalid MCP response"}}`
-		tooLarge   = `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"MCP response exceeds maximum message size"}}`
-		badGateway = `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"Multica MCP error (HTTP 502)"}}`
+		ok       = `{"jsonrpc":"2.0","id":"req-1","result":{}}`
+		invalid  = `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"invalid MCP response"}}`
+		tooLarge = `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"MCP response exceeds maximum message size"}}`
 	)
+	// The copy carries the deployment name, so it is built, not hardcoded.
+	badGateway := `{"jsonrpc":"2.0","id":"req-1","error":{"code":-32000,"message":"` + deployment.Name() + ` MCP error (HTTP 502)"}}`
 	atLimit := ok + strings.Repeat(" ", mcpBridgeMaxLineBytes-len(ok))
 	const apiError = `{"error":"private"}`
 	for _, tc := range []struct {
@@ -153,7 +254,7 @@ func TestServeMCPStdio_ResponseFraming(t *testing.T) {
 			defer srv.Close()
 
 			var out, errOut bytes.Buffer
-			cfg := buildMCPBridgeConfig(srv.URL, "mul_tok", "", "", srv.Client())
+			cfg := mustBuildMCPBridgeConfig(t, srv.URL, "mul_tok", "", "", srv.Client())
 			input := `{"jsonrpc":"2.0","id":"req-1","method":"ping"}` + "\n"
 			if err := serveMCPStdio(t.Context(), strings.NewReader(input), &out, &errOut, cfg); err != nil {
 				t.Fatal(err)
@@ -192,7 +293,7 @@ func TestServeMCPStdio_RecoversAfterInvalidResponse(t *testing.T) {
 {"jsonrpc":"2.0","id":2,"method":"ping"}
 `
 	var out, errOut bytes.Buffer
-	cfg := buildMCPBridgeConfig(srv.URL, "mul_tok", "", "", srv.Client())
+	cfg := mustBuildMCPBridgeConfig(t, srv.URL, "mul_tok", "", "", srv.Client())
 	if err := serveMCPStdio(t.Context(), strings.NewReader(input), &out, &errOut, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +321,7 @@ func TestServeMCPStdio_ForwardsInitializeClientName(t *testing.T) {
 	}, "\n")
 
 	var out, errOut bytes.Buffer
-	cfg := buildMCPBridgeConfig(srv.URL, "mul_tok", "acme", "0.9.0", srv.Client())
+	cfg := mustBuildMCPBridgeConfig(t, srv.URL, "mul_tok", "acme", "0.9.0", srv.Client())
 	if err := serveMCPStdio(context.Background(), strings.NewReader(input), &out, &errOut, cfg); err != nil {
 		t.Fatalf("serveMCPStdio: %v", err)
 	}
